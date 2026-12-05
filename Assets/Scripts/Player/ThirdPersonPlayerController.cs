@@ -1,0 +1,92 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace LastDelivery.Player
+{
+    [RequireComponent(typeof(CharacterController), typeof(PlayerInput))]
+    public sealed class ThirdPersonPlayerController : MonoBehaviour
+    {
+        [SerializeField] private Transform cameraTarget;
+        [SerializeField] private Transform facing;
+        [SerializeField] private Animator animator;
+        [SerializeField, Min(0f)] private float walkSpeed = 2.25f;
+        [SerializeField, Min(0f)] private float sprintSpeed = 4.8f;
+        [SerializeField, Min(0.01f)] private float acceleration = 20f;
+        [SerializeField, Min(0.01f)] private float turnSpeed = 720f;
+        [SerializeField, Min(0.01f)] private float jumpHeight = 1.05f;
+        [SerializeField, Min(0.01f)] private float gravity = 24f;
+
+        private static readonly int Speed = Animator.StringToHash("Speed");
+        private static readonly int Grounded = Animator.StringToHash("Grounded");
+        private static readonly int VerticalSpeed = Animator.StringToHash("VerticalSpeed");
+
+        private const float GroundingSpeed = -2f;
+        private const float TerminalSpeed = -36f;
+
+        private CharacterController controller;
+        private InputAction move;
+        private InputAction sprint;
+        private InputAction jump;
+        private Vector3 planarVelocity;
+        private float verticalVelocity;
+
+        private void Awake()
+        {
+            controller = GetComponent<CharacterController>();
+        }
+
+        private void Start()
+        {
+            var actions = GetComponent<PlayerInput>().actions;
+            move = actions.FindAction("Player/Move", throwIfNotFound: true);
+            sprint = actions.FindAction("Player/Sprint", throwIfNotFound: true);
+            jump = actions.FindAction("Player/Jump", throwIfNotFound: true);
+        }
+
+        private void Update()
+        {
+            float deltaTime = Time.deltaTime;
+            if (deltaTime <= 0f)
+                return;
+
+            Vector2 input = Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1f);
+            Vector3 forward = Vector3.ProjectOnPlane(cameraTarget.forward, Vector3.up).normalized;
+            Vector3 right = Vector3.Cross(Vector3.up, forward);
+            Vector3 direction = forward * input.y + right * input.x;
+            float targetSpeed = sprint.IsPressed() ? sprintSpeed : walkSpeed;
+            planarVelocity = Vector3.MoveTowards(
+                planarVelocity, direction * targetSpeed, acceleration * deltaTime);
+
+            if (direction.sqrMagnitude > 0.001f)
+            {
+                Quaternion targetRotation = Quaternion.LookRotation(direction);
+                facing.rotation = Quaternion.RotateTowards(
+                    facing.rotation, targetRotation, turnSpeed * deltaTime);
+            }
+
+            bool wasGrounded = controller.isGrounded;
+            if (wasGrounded && jump.WasPressedThisFrame())
+                verticalVelocity = Mathf.Sqrt(2f * gravity * jumpHeight);
+            else if (wasGrounded)
+                verticalVelocity = GroundingSpeed;
+
+            float nextVerticalVelocity = Mathf.Max(verticalVelocity - gravity * deltaTime, TerminalSpeed);
+            float verticalDelta = (verticalVelocity + nextVerticalVelocity) * 0.5f * deltaTime;
+            Vector3 startPosition = transform.position;
+            CollisionFlags collisions = controller.Move(planarVelocity * deltaTime + Vector3.up * verticalDelta);
+            bool isGrounded = (collisions & CollisionFlags.Below) != 0;
+            if (isGrounded)
+                verticalVelocity = GroundingSpeed;
+            else if ((collisions & CollisionFlags.Above) != 0 && nextVerticalVelocity > 0f)
+                verticalVelocity = 0f;
+            else
+                verticalVelocity = nextVerticalVelocity;
+
+            Vector3 displacement = transform.position - startPosition;
+            float actualSpeed = Vector3.ProjectOnPlane(displacement, Vector3.up).magnitude / deltaTime;
+            animator.SetFloat(Speed, actualSpeed, 0.09f, deltaTime);
+            animator.SetBool(Grounded, isGrounded);
+            animator.SetFloat(VerticalSpeed, verticalVelocity);
+        }
+    }
+}
