@@ -48,6 +48,12 @@ namespace LastDelivery.Vehicles
             return true;
         }
 
+        internal void StopDriving(Component candidate)
+        {
+            if (rider == candidate)
+                controls.EndRiding();
+        }
+
         internal void Release(Component candidate)
         {
             if (rider != candidate)

@@ -88,22 +88,41 @@ namespace LastDelivery.Player
 
         private void TryDismount()
         {
-            if (!motorcycle.CanExit)
+            if (!motorcycle.CanExit || !TryFindExit(out Vector3 position, out Quaternion rotation))
                 return;
 
+            Dismount(position, rotation);
+            movement.SetRiding(false);
+            orbit.ResumeFromRide();
+        }
+
+        internal void StopOnDeath()
+        {
+            enabled = false;
+            if (motorcycle == null)
+                return;
+
+            if (TryFindExit(out Vector3 position, out Quaternion rotation))
+                Dismount(position, rotation);
+            else
+                motorcycle.StopDriving(this);
+        }
+
+        private bool TryFindExit(out Vector3 position, out Quaternion rotation)
+        {
             Physics.SyncTransforms();
-            Quaternion rotation = motorcycle.Seat.rotation;
-            if (!TryGetExit(motorcycle.DismountLeft, rotation, out Vector3 position)
-                && !TryGetExit(motorcycle.DismountRight, rotation, out position))
-                return;
+            rotation = motorcycle.Seat.rotation;
+            return TryGetExit(motorcycle.DismountLeft, rotation, out position)
+                || TryGetExit(motorcycle.DismountRight, rotation, out position);
+        }
 
+        private void Dismount(Vector3 position, Quaternion rotation)
+        {
             var previousBike = motorcycle;
             motorcycle = null;
             transform.SetParent(previousParent, true);
             transform.SetPositionAndRotation(position, rotation);
             capsule.enabled = true;
-            movement.SetRiding(false);
-            orbit.ResumeFromRide();
             previousBike.Release(this);
         }
 

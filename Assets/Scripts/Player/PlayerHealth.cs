@@ -1,3 +1,4 @@
+using System;
 using LastDelivery.Combat;
 using UnityEngine;
 
@@ -8,18 +9,29 @@ namespace LastDelivery.Player
     {
         [SerializeField, Min(1)] private int maximumHealth = 100;
 
+        public event Action Damaged;
+        public event Action Died;
+
+        public int MaximumHealth => Mathf.Max(1, maximumHealth);
         public int CurrentHealth { get; private set; }
         public bool IsAlive => CurrentHealth > 0;
 
         private void Awake()
         {
-            CurrentHealth = maximumHealth;
+            CurrentHealth = MaximumHealth;
         }
 
         public void TakeDamage(int damage, Vector3 point)
         {
-            if (damage > 0)
-                CurrentHealth = Mathf.Max(0, CurrentHealth - damage);
+            if (damage <= 0 || !IsAlive)
+                return;
+
+            CurrentHealth = Mathf.Max(0, CurrentHealth - damage);
+            bool fatal = !IsAlive;
+            Damaged?.Invoke();
+
+            if (fatal)
+                Died?.Invoke();
         }
     }
 }

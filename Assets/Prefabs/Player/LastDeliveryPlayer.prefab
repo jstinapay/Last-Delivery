@@ -494,6 +494,8 @@ GameObject:
   - component: {fileID: 2102927204839837419}
   - component: {fileID: 6578423966568659947}
   - component: {fileID: 3580798074949658983}
+  - component: {fileID: 3710298885424102241}
+  - component: {fileID: 1984410108738421532}
   m_Layer: 0
   m_Name: LastDeliveryPlayer
   m_TagString: Player
@@ -659,6 +661,31 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::LastDelivery.Player.PlayerHealth
   maximumHealth: 100
+--- !u!114 &3710298885424102241
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6104165859066345413}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bbe53ad5f34949f2ad3c7f97cd9dccf, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::LastDelivery.Player.PlayerDeath
+  animator: {fileID: 4929671823470456301}
+--- !u!114 &1984410108738421532
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6104165859066345413}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e29fb14f7180643849454e0cd858eb84, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::LastDelivery.Player.PlayerHealthHud
 --- !u!1 &8491388007945273107
 GameObject:
   m_ObjectHideFlags: 0
