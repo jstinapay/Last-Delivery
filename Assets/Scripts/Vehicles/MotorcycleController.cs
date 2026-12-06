@@ -32,6 +32,8 @@ namespace LastDelivery.Vehicles
         private MotorcycleInput controls;
 
         public float ForwardSpeed { get; private set; }
+        internal bool IsStoppedOnGround => frontWheel.isGrounded && rearWheel.isGrounded
+            && chassis.linearVelocity.sqrMagnitude <= ChangeDirectionSpeed * ChangeDirectionSpeed;
 
         private void Awake()
         {

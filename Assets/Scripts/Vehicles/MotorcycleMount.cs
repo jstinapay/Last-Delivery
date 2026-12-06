@@ -1,0 +1,61 @@
+using System.Collections.Generic;
+using Unity.Cinemachine;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace LastDelivery.Vehicles
+{
+    [RequireComponent(typeof(MotorcycleController), typeof(MotorcycleInput))]
+    public sealed class MotorcycleMount : MonoBehaviour
+    {
+        [SerializeField] private Transform seat;
+        [SerializeField] private Transform dismountLeft;
+        [SerializeField] private Transform dismountRight;
+        [SerializeField] private CinemachineCamera ridingCamera;
+
+        internal static readonly List<MotorcycleMount> Active = new();
+        public Transform Seat => seat;
+        public Transform DismountLeft => dismountLeft;
+        public Transform DismountRight => dismountRight;
+        internal CinemachineCamera RidingCamera => ridingCamera;
+
+        private MotorcycleController controller;
+        private MotorcycleInput controls;
+        private Component rider;
+        private PrioritySettings previousPriority;
+
+        internal bool CanBoard => rider == null && controller.IsStoppedOnGround;
+        internal bool CanExit => controller.IsStoppedOnGround;
+
+        private void Awake()
+        {
+            controller = GetComponent<MotorcycleController>();
+            controls = GetComponent<MotorcycleInput>();
+        }
+
+        private void OnEnable() => Active.Add(this);
+        private void OnDisable() => Active.Remove(this);
+
+        internal bool TryBoard(Component candidate, Keyboard keyboard, int cameraPriority)
+        {
+            if (!CanBoard)
+                return false;
+
+            rider = candidate;
+            controls.BeginRiding(keyboard);
+            previousPriority = ridingCamera.Priority;
+            ridingCamera.Priority = cameraPriority;
+            return true;
+        }
+
+        internal void Release(Component candidate)
+        {
+            if (rider != candidate)
+                return;
+
+            controls.EndRiding();
+            ridingCamera.Priority = previousPriority;
+            rider = null;
+        }
+    }
+}

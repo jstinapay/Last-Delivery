@@ -837,6 +837,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3168841752208100852, guid: f7c9bebcd5cfc4073be06072316113b9, type: 3}
+      propertyPath: m_Enabled
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 6635235559553138830, guid: f7c9bebcd5cfc4073be06072316113b9, type: 3}
       propertyPath: m_Name
       value: LastDeliveryMotorcycle

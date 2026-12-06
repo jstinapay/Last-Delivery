@@ -54,8 +54,17 @@ namespace LastDelivery.Player
 
         private void OnApplicationFocus(bool focused)
         {
-            if (look != null)
+            if (isActiveAndEnabled && look != null)
                 ApplyCursorMode(focused);
+        }
+
+        public void ResumeFromRide()
+        {
+            yaw = 0f;
+            pitch = 12f;
+            orbitTarget.localRotation = Quaternion.Euler(pitch, yaw, 0f);
+            enabled = true;
+            ApplyCursorMode(Application.isFocused);
         }
 
         private void OnDisable()

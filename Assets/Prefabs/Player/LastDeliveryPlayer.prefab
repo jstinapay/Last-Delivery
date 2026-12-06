@@ -109,8 +109,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineCamera
   Priority:
-    Enabled: 0
-    m_Value: 0
+    Enabled: 1
+    m_Value: 10
   OutputChannel: 1
   StandbyUpdate: 2
   m_StreamingVersion: 0
@@ -138,7 +138,7 @@ MonoBehaviour:
       Curvature: {x: 2, y: 11}
       BarrelClipping: 0.25
       Anamorphism: 0
-  BlendHint: 0
+  BlendHint: 32
 --- !u!114 &5459730131628643076
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -178,6 +178,7 @@ GameObject:
   - component: {fileID: 3534516817617421103}
   - component: {fileID: 8566378797033840649}
   - component: {fileID: 4644412864967771582}
+  - component: {fileID: 2102927204839837419}
   m_Layer: 0
   m_Name: LastDeliveryPlayer
   m_TagString: Player
@@ -296,6 +297,24 @@ MonoBehaviour:
   turnSpeed: 720
   jumpHeight: 1.05
   gravity: 24
+--- !u!114 &2102927204839837419
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6104165859066345413}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9217274f303b8433aa76824d4c4327ad, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::LastDelivery.Player.PlayerMotorcycleRider
+  walkingCamera: {fileID: 3285637880485133092}
+  mountRange: 1.8
+  obstructionLayers:
+    serializedVersion: 2
+    m_Bits: 4294967291
+  seatedOffset: {x: 0, y: -0.37, z: 0.13}
 --- !u!1001 &5997443420050102619
 PrefabInstance:
   m_ObjectHideFlags: 0
