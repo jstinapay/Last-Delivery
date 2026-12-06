@@ -17,6 +17,8 @@ namespace LastDelivery.Combat
         [SerializeField] private LayerMask hitLayers = Physics.DefaultRaycastLayers;
 
         private const float FlashDuration = 0.05f;
+        private const float ShotNoiseRadius = 24f;
+        private const float ImpactNoiseRadius = 6f;
         private readonly RaycastHit[] sightHits = new RaycastHit[16];
         private float nextShotAt;
         private float reloadEndsAt;
@@ -75,6 +77,7 @@ namespace LastDelivery.Combat
             flashEndsAt = Time.time + FlashDuration;
             muzzleFlash.SetActive(true);
             shotSource.PlayOneShot(shotSound);
+            CombatNoise.Emit(muzzle.position, ShotNoiseRadius);
 
             Vector3 barrel = muzzle.position - transform.position;
             if (!TryGetHit(new Ray(transform.position, barrel.normalized), barrel.magnitude, owner, motorcycle, out var hit))
@@ -90,6 +93,7 @@ namespace LastDelivery.Combat
                     return true;
             }
 
+            CombatNoise.Emit(hit.point, ImpactNoiseRadius);
             hit.collider.GetComponentInParent<IDamageable>()?.TakeDamage(damage, hit.point);
             return true;
         }

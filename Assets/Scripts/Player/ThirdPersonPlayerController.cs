@@ -1,3 +1,4 @@
+using LastDelivery.Combat;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -22,6 +23,7 @@ namespace LastDelivery.Player
 
         private const float GroundingSpeed = -2f;
         private const float TerminalSpeed = -36f;
+        private const float FootstepSpacing = 1.15f;
 
         private CharacterController controller;
         private InputAction move;
@@ -29,6 +31,7 @@ namespace LastDelivery.Player
         private InputAction jump;
         private Vector3 planarVelocity;
         private float verticalVelocity;
+        private float distanceSinceFootstep;
         public bool FaceCamera { get; set; }
 
         private void Awake()
@@ -47,6 +50,7 @@ namespace LastDelivery.Player
         public void SetRiding(bool riding)
         {
             planarVelocity = Vector3.zero;
+            distanceSinceFootstep = 0f;
             verticalVelocity = 0f;
             facing.localRotation = Quaternion.identity;
             animator.SetFloat(Speed, 0f);
@@ -66,7 +70,8 @@ namespace LastDelivery.Player
             Vector3 forward = Vector3.ProjectOnPlane(cameraTarget.forward, Vector3.up).normalized;
             Vector3 right = Vector3.Cross(Vector3.up, forward);
             Vector3 direction = forward * input.y + right * input.x;
-            float targetSpeed = sprint.IsPressed() ? sprintSpeed : walkSpeed;
+            bool sprinting = sprint.IsPressed();
+            float targetSpeed = sprinting ? sprintSpeed : walkSpeed;
             planarVelocity = Vector3.MoveTowards(
                 planarVelocity, direction * targetSpeed, acceleration * deltaTime);
 
@@ -97,8 +102,20 @@ namespace LastDelivery.Player
                 verticalVelocity = nextVerticalVelocity;
 
             Vector3 displacement = transform.position - startPosition;
-            float actualSpeed = Vector3.ProjectOnPlane(displacement, Vector3.up).magnitude / deltaTime;
-            animator.SetFloat(Speed, actualSpeed, 0.09f, deltaTime);
+            float distance = Vector3.ProjectOnPlane(displacement, Vector3.up).magnitude;
+            if (isGrounded)
+            {
+                distanceSinceFootstep += distance;
+                if (distanceSinceFootstep >= FootstepSpacing)
+                {
+                    distanceSinceFootstep %= FootstepSpacing;
+                    CombatNoise.Emit(transform.position, sprinting ? 7f : 2.5f);
+                }
+            }
+            else
+                distanceSinceFootstep = 0f;
+
+            animator.SetFloat(Speed, distance / deltaTime, 0.09f, deltaTime);
             animator.SetBool(Grounded, isGrounded);
             animator.SetFloat(VerticalSpeed, verticalVelocity);
         }

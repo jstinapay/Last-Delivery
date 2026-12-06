@@ -493,6 +493,7 @@ GameObject:
   - component: {fileID: 4644412864967771582}
   - component: {fileID: 2102927204839837419}
   - component: {fileID: 6578423966568659947}
+  - component: {fileID: 3580798074949658983}
   m_Layer: 0
   m_Name: LastDeliveryPlayer
   m_TagString: Player
@@ -645,6 +646,19 @@ MonoBehaviour:
   animator: {fileID: 4929671823470456301}
   shootingArm: {fileID: 7291403983638352002}
   aimZoom: 13
+--- !u!114 &3580798074949658983
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6104165859066345413}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc782c489456c40368d9c0387d504703, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::LastDelivery.Player.PlayerHealth
+  maximumHealth: 100
 --- !u!1 &8491388007945273107
 GameObject:
   m_ObjectHideFlags: 0
