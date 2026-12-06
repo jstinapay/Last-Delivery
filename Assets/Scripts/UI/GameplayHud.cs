@@ -1,0 +1,152 @@
+using LastDelivery.Combat;
+using LastDelivery.Missions;
+using LastDelivery.Player;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace LastDelivery.UI
+{
+    [DisallowMultipleComponent]
+    [RequireComponent(typeof(Canvas))]
+    public sealed class GameplayHud : MonoBehaviour
+    {
+        [SerializeField] private TMP_Text healthValue;
+        [SerializeField] private Image healthFill;
+        [SerializeField] private Image damageFlash;
+        [SerializeField] private GameObject ammoPanel;
+        [SerializeField] private TMP_Text ammoValue;
+        [SerializeField] private GameObject objectivePanel;
+        [SerializeField] private TMP_Text objectiveText;
+        [SerializeField] private TMP_Text campDistance;
+        [SerializeField] private GameObject promptPanel;
+        [SerializeField] private TMP_Text promptText;
+        [SerializeField] private GameObject keyTile;
+        [SerializeField] private TMP_Text promptKey;
+        [SerializeField] private GameObject speedPanel;
+        [SerializeField] private TMP_Text speedValue;
+        [SerializeField] private RectTransform crosshair;
+        [SerializeField] private GameObject testDeathNotice;
+
+        private const float FlashDuration = 0.36f;
+        private static readonly Color NormalHealth = new Color(0.77f, 0.81f, 0.48f);
+        private static readonly Color LowHealth = new Color(0.94f, 0.36f, 0.27f);
+
+        private Canvas canvas;
+        private PlayerHealth health;
+        private PistolWeapon pistol;
+        private PlayerPistolCombat combat;
+        private PlayerMotorcycleRider rider;
+        private MissionManager mission;
+        private float flashEndsAt;
+
+        private void Awake() => canvas = GetComponent<Canvas>();
+
+        public void Bind(PlayerHealth player, MissionManager currentMission)
+        {
+            health = player;
+            pistol = player.GetComponentInChildren<PistolWeapon>();
+            combat = player.GetComponent<PlayerPistolCombat>();
+            rider = player.GetComponent<PlayerMotorcycleRider>();
+            mission = currentMission;
+            health.Damaged += FlashDamage;
+            ammoPanel.SetActive(pistol != null);
+        }
+
+        public void SetVisible(bool visible) => canvas.enabled = visible;
+
+        private void OnDestroy()
+        {
+            if (health != null)
+                health.Damaged -= FlashDamage;
+        }
+
+        private void FlashDamage() => flashEndsAt = Time.unscaledTime + FlashDuration;
+
+        private void LateUpdate()
+        {
+            if (!canvas.enabled || health == null)
+                return;
+
+            healthValue.SetText("{0} / {1}", (float)health.CurrentHealth, health.MaximumHealth);
+            float remainingHealth = (float)health.CurrentHealth / health.MaximumHealth;
+            healthFill.rectTransform.anchorMax = new Vector2(remainingHealth, 1f);
+            healthFill.color = remainingHealth <= 0.25f ? LowHealth : NormalHealth;
+            float flash = Mathf.Clamp01((flashEndsAt - Time.unscaledTime) / FlashDuration);
+            damageFlash.color = new Color(0.7f, 0.04f, 0.025f, flash * 0.29f);
+
+            if (pistol != null)
+            {
+                if (pistol.IsReloading)
+                    ammoValue.SetText("RELOADING");
+                else
+                    ammoValue.SetText("{0} / {1}", (float)pistol.RoundsInMagazine, pistol.ReserveRounds);
+            }
+
+            bool mounted = rider != null && rider.IsMounted;
+            speedPanel.SetActive(mounted && health.IsAlive);
+            if (mounted)
+                speedValue.SetText("{0:0} km/h", rider.MountedMotorcycle.SpeedInKph);
+
+            crosshair.gameObject.SetActive(health.IsAlive && combat != null && combat.isActiveAndEnabled && combat.IsAiming);
+            crosshair.localScale = mounted ? Vector3.one * 1.35f : Vector3.one;
+            testDeathNotice.SetActive(mission == null && !health.IsAlive);
+            UpdateObjective();
+        }
+
+        private void UpdateObjective()
+        {
+            bool showObjective = mission != null && health.IsAlive && mission.State == MissionState.Active;
+            objectivePanel.SetActive(showObjective);
+            if (showObjective)
+            {
+                objectiveText.SetText(MissionManager.Objective);
+                campDistance.SetText("CAMP  {0} m", mission.CampDistance);
+            }
+
+            if (mission != null && health.IsAlive && mission.State == MissionState.Delivering)
+                SetPrompt("Unloading ammunition…");
+            else if (showObjective)
+            {
+                switch (mission.Availability)
+                {
+                    case DeliveryAvailability.Ready:
+                        SetPrompt("Deliver ammunition", mission.InteractBinding);
+                        break;
+                    case DeliveryAvailability.BringMotorcycle:
+                        SetPrompt("Bring the loaded motorcycle into the delivery zone.");
+                        break;
+                    case DeliveryAvailability.BringCargo:
+                        SetPrompt("Bring the ammunition to the delivery zone.");
+                        break;
+                    case DeliveryAvailability.StopMotorcycle:
+                        SetPrompt("Stop the motorcycle inside the delivery zone.");
+                        break;
+                    case DeliveryAvailability.OutsideZone when mission.CanShowMountPrompt:
+                        SetPrompt("Mount motorcycle", mission.InteractBinding);
+                        break;
+                    default:
+                        SetPrompt(null);
+                        break;
+                }
+            }
+            else
+                SetPrompt(null);
+        }
+
+        private void SetPrompt(string message, string key = null)
+        {
+            promptPanel.SetActive(message != null);
+            if (message == null)
+                return;
+
+            bool hasKey = !string.IsNullOrEmpty(key);
+            keyTile.SetActive(hasKey);
+            if (hasKey)
+                promptKey.SetText(key);
+            promptText.SetText(message);
+            promptText.alignment = hasKey ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.Midline;
+            promptText.margin = hasKey ? new Vector4(56f, 0f, 12f, 0f) : new Vector4(12f, 0f, 12f, 0f);
+        }
+    }
+}

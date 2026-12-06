@@ -13,6 +13,7 @@ namespace LastDelivery.Player
         [SerializeField, Range(-85f, 0f)] private float minimumPitch = -30f;
         [SerializeField, Range(0f, 85f)] private float maximumPitch = 65f;
 
+        private PlayerInput input;
         private InputAction look;
         private float yaw;
         private float pitch;
@@ -20,7 +21,8 @@ namespace LastDelivery.Player
 
         private void Start()
         {
-            look = GetComponent<PlayerInput>().actions.FindAction("Player/Look", throwIfNotFound: true);
+            input = GetComponent<PlayerInput>();
+            look = input.actions.FindAction("Player/Look", throwIfNotFound: true);
             Vector3 angles = orbitTarget.localEulerAngles;
             yaw = angles.y;
             pitch = Mathf.Clamp(Mathf.DeltaAngle(0f, angles.x), minimumPitch, maximumPitch);
@@ -29,6 +31,9 @@ namespace LastDelivery.Player
 
         private void Update()
         {
+            if (Time.timeScale == 0f || !input.inputIsActive)
+                return;
+
             if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
             {
                 captureRequested = false;
@@ -73,9 +78,11 @@ namespace LastDelivery.Player
                 ApplyCursorMode(false);
         }
 
+        public void RefreshCursor() => ApplyCursorMode(Application.isFocused);
+
         private void ApplyCursorMode(bool focused)
         {
-            bool capture = focused && captureRequested;
+            bool capture = focused && captureRequested && Time.timeScale > 0f && input.inputIsActive;
             Cursor.lockState = capture ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !capture;
         }

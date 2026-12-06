@@ -17,6 +17,7 @@ namespace LastDelivery.Vehicles
         public Transform Seat => seat;
         public Transform DismountLeft => dismountLeft;
         public Transform DismountRight => dismountRight;
+        public float SpeedInKph => Mathf.Abs(controller.ForwardSpeed) * 3.6f;
         internal CinemachineCamera RidingCamera => ridingCamera;
 
         private MotorcycleController controller;

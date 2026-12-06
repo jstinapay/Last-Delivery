@@ -65,6 +65,9 @@ namespace LastDelivery.Combat
 
         private void Update()
         {
+            if (Time.timeScale == 0f)
+                return;
+
             IsAiming = aim.IsPressed();
             fireRequested = attack.WasPressedThisFrame();
             walking.FaceCamera = IsAiming || Time.time < firePoseEndsAt;
@@ -88,7 +91,7 @@ namespace LastDelivery.Combat
 
         private void LateUpdate()
         {
-            if (view == null || pistol.IsReloading || (!IsAiming && !fireRequested && Time.time >= firePoseEndsAt))
+            if (Time.timeScale == 0f || view == null || pistol.IsReloading || (!IsAiming && !fireRequested && Time.time >= firePoseEndsAt))
                 return;
 
             Ray sightLine = view.ViewportPointToRay(new Vector3(0.5f, 0.5f));
@@ -174,7 +177,7 @@ namespace LastDelivery.Combat
                 return;
 
             bool capture = IsAiming && Application.isFocused && Keyboard.current?.escapeKey.isPressed != true;
-            if (capture != capturedRidingCursor)
+            if (capture != capturedRidingCursor || (capture && Cursor.lockState != CursorLockMode.Locked))
             {
                 Cursor.lockState = capture ? CursorLockMode.Locked : CursorLockMode.None;
                 Cursor.visible = !capture;
@@ -218,23 +221,5 @@ namespace LastDelivery.Combat
             RestoreAimCamera();
         }
 
-        private void OnGUI()
-        {
-            if (Event.current.type != EventType.Repaint || !Application.isPlaying)
-                return;
-
-            if (IsAiming)
-            {
-                Vector2 center = new Vector2(Screen.width, Screen.height) * 0.5f;
-                float gap = rider.IsMounted ? 7f : 4f;
-                GUI.DrawTexture(new Rect(center.x - gap - 6f, center.y, 6f, 1f), Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(center.x + gap, center.y, 6f, 1f), Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(center.x, center.y - gap - 6f, 1f, 6f), Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(center.x, center.y + gap, 1f, 6f), Texture2D.whiteTexture);
-            }
-
-            GUI.Label(new Rect(Screen.width - 132f, Screen.height - 41f, 120f, 25f),
-                pistol.IsReloading ? "Reloading…" : $"{pistol.RoundsInMagazine} / {pistol.ReserveRounds}");
-        }
     }
 }

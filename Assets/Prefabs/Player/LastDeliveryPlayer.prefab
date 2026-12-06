@@ -686,6 +686,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e29fb14f7180643849454e0cd858eb84, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::LastDelivery.Player.PlayerHealthHud
+  hudPrefab: {fileID: 5278391276150821248, guid: 8bb9316887d204bb780e2d43747733bc, type: 3}
 --- !u!1 &8491388007945273107
 GameObject:
   m_ObjectHideFlags: 0
