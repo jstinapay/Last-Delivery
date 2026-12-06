@@ -10,10 +10,12 @@ namespace LastDelivery.Vehicles
         private InputAction drive;
         private InputAction steer;
         private InputAction handbrake;
+        private InputActionMap riderActions;
 
-        public float Drive => Read(drive);
-        public float Steer => Read(steer);
-        public bool Handbrake => playerInput.inputIsActive && handbrake.IsPressed();
+        private bool HasDriver => riderActions != null || playerInput.inputIsActive;
+        public float Drive => HasDriver ? drive.ReadValue<float>() : 0f;
+        public float Steer => HasDriver ? steer.ReadValue<float>() : 0f;
+        public bool Handbrake => HasDriver && handbrake.IsPressed();
 
         private void Awake()
         {
@@ -22,14 +24,35 @@ namespace LastDelivery.Vehicles
 
         private void Start()
         {
-            drive = playerInput.actions.FindAction("Motorcycle/Drive", throwIfNotFound: true);
-            steer = playerInput.actions.FindAction("Motorcycle/Steer", throwIfNotFound: true);
-            handbrake = playerInput.actions.FindAction("Motorcycle/Handbrake", throwIfNotFound: true);
+            if (riderActions == null)
+                Bind(playerInput.actions.FindActionMap("Motorcycle", throwIfNotFound: true));
         }
 
-        private float Read(InputAction action)
+        internal void BeginRiding(Keyboard keyboard)
         {
-            return playerInput.inputIsActive ? action.ReadValue<float>() : 0f;
+            riderActions = playerInput.actions.FindActionMap("Motorcycle", throwIfNotFound: true).Clone();
+            riderActions.devices = new InputDevice[] { keyboard };
+            Bind(riderActions);
+            riderActions.Enable();
+        }
+
+        internal void EndRiding()
+        {
+            riderActions?.Dispose();
+            riderActions = null;
+            Bind(playerInput.actions.FindActionMap("Motorcycle", throwIfNotFound: true));
+        }
+
+        private void OnDestroy()
+        {
+            riderActions?.Dispose();
+        }
+
+        private void Bind(InputActionMap actions)
+        {
+            drive = actions.FindAction("Drive", throwIfNotFound: true);
+            steer = actions.FindAction("Steer", throwIfNotFound: true);
+            handbrake = actions.FindAction("Handbrake", throwIfNotFound: true);
         }
     }
 }

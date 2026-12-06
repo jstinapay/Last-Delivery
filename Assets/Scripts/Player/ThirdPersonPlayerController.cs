@@ -43,6 +43,18 @@ namespace LastDelivery.Player
             jump = actions.FindAction("Player/Jump", throwIfNotFound: true);
         }
 
+        public void SetRiding(bool riding)
+        {
+            planarVelocity = Vector3.zero;
+            verticalVelocity = 0f;
+            facing.localRotation = Quaternion.identity;
+            animator.SetFloat(Speed, 0f);
+            animator.SetBool(Grounded, true);
+            animator.SetFloat(VerticalSpeed, 0f);
+            animator.SetBool("Riding", riding);
+            enabled = !riding;
+        }
+
         private void Update()
         {
             float deltaTime = Time.deltaTime;

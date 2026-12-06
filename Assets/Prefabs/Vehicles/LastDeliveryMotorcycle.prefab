@@ -169,7 +169,7 @@ MonoBehaviour:
       Curvature: {x: 2, y: 11}
       BarrelClipping: 0.25
       Anamorphism: 0
-  BlendHint: 0
+  BlendHint: 32
 --- !u!114 &631463424015219222
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -544,6 +544,7 @@ GameObject:
   - component: {fileID: 3993764189889797828}
   - component: {fileID: 825601639297546534}
   - component: {fileID: 5074376670623338501}
+  - component: {fileID: 8802669622100200612}
   m_Layer: 0
   m_Name: LastDeliveryMotorcycle
   m_TagString: Untagged
@@ -606,7 +607,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6635235559553138830}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 62899f850307741f2a39c98a8b639597, type: 3}
   m_Name: 
@@ -660,6 +661,7 @@ MonoBehaviour:
   driveTorque: 400
   reverseTorque: 170
   serviceBrakeTorque: 650
+  serviceBrakeAssist: 4.8
   handbrakeTorque: 780
   parkingBrakeTorque: 150
   lowSpeedSteeringAngle: 31
@@ -686,6 +688,22 @@ MonoBehaviour:
   steeringAssembly: {fileID: 7578232723054737381}
   maximumLean: 17
   leanResponse: 8
+--- !u!114 &8802669622100200612
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6635235559553138830}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1b5a6261c3da4354ae037e5f00d82eb, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::LastDelivery.Vehicles.MotorcycleMount
+  seat: {fileID: 7540230369513600847}
+  dismountLeft: {fileID: 1968446035263720727}
+  dismountRight: {fileID: 9205433441313389867}
+  ridingCamera: {fileID: 7606075963397538363}
 --- !u!1 &7637743277257915418
 GameObject:
   m_ObjectHideFlags: 0
