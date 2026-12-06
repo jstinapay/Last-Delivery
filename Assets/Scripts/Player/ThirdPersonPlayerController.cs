@@ -29,6 +29,7 @@ namespace LastDelivery.Player
         private InputAction jump;
         private Vector3 planarVelocity;
         private float verticalVelocity;
+        public bool FaceCamera { get; set; }
 
         private void Awake()
         {
@@ -69,9 +70,10 @@ namespace LastDelivery.Player
             planarVelocity = Vector3.MoveTowards(
                 planarVelocity, direction * targetSpeed, acceleration * deltaTime);
 
-            if (direction.sqrMagnitude > 0.001f)
+            Vector3 facingDirection = FaceCamera ? forward : direction;
+            if (facingDirection.sqrMagnitude > 0.001f)
             {
-                Quaternion targetRotation = Quaternion.LookRotation(direction);
+                Quaternion targetRotation = Quaternion.LookRotation(facingDirection);
                 facing.rotation = Quaternion.RotateTowards(
                     facing.rotation, targetRotation, turnSpeed * deltaTime);
             }
