@@ -20,10 +20,12 @@ namespace LastDelivery.Player
         private ThirdPersonPlayerController movement;
         private ThirdPersonCameraOrbit orbit;
         private InputAction interact;
+        private int interactionFrame = -1;
         private MotorcycleMount motorcycle;
         private Transform previousParent;
 
         public bool IsMounted => motorcycle != null;
+        public MotorcycleMount MountedMotorcycle => motorcycle;
         public CinemachineCamera RidingCamera => motorcycle != null ? motorcycle.RidingCamera : null;
 
         private void Awake()
@@ -38,9 +40,21 @@ namespace LastDelivery.Player
             interact = GetComponent<PlayerInput>().actions.FindAction("Player/Interact", throwIfNotFound: true);
         }
 
+        public string InteractBinding => interact?.GetBindingDisplayString(InputBinding.DisplayStringOptions.DontIncludeInteractions) ?? "E";
+
+        internal bool TryConsumeInteraction()
+        {
+            if (Time.timeScale == 0f || !isActiveAndEnabled || interact == null || !interact.WasPressedThisFrame()
+                || interactionFrame == Time.frameCount)
+                return false;
+
+            interactionFrame = Time.frameCount;
+            return true;
+        }
+
         private void Update()
         {
-            if (!interact.WasPressedThisFrame())
+            if (!TryConsumeInteraction())
                 return;
 
             if (motorcycle != null)
