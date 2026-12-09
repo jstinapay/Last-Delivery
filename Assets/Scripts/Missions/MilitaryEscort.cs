@@ -51,6 +51,7 @@ namespace LastDelivery.Missions
 #endif
 
         internal bool CanCover => phase == Phase.Following || phase == Phase.Holding;
+        internal bool HasDeployed => phase is Phase.Staging or Phase.Following or Phase.Holding;
         public string RadioLine => Time.time < radioUntil ? caption : null;
 
         private void Start()

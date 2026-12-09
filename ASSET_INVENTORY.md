@@ -19,6 +19,18 @@ All downloads were already unpacked. Unity FBX was selected over redundant OBJ, 
 
 No Unity packages, authored Unity gameplay prefabs, new scenes, or gameplay scripts came with the selected downloads. Music and Ambient folders are ready for future audio. The Animations/Zombies folder is available for standalone clips. The imported zombies retain their embedded clips in their FBXs.
 
+## Final Delivery audio
+
+| Use | Source | License and edits |
+| --- | --- | --- |
+| Motorcycle idle and riding | [Motorbike Idling by lmbubec](https://freesound.org/people/lmbubec/sounds/119455/) and [onboard motorcycle recording by kyles](https://freesound.org/people/kyles/sounds/450032/) | CC0. The public previews were downmixed, trimmed, and crossfaded into loops. |
+| Pistol, shotgun, and rifle reports | [The Free Firearm Sound Library](https://opengameart.org/node/21826), files A_42P, A_34P, O_21P, O_17P, D_32P, C_28P | CC0. Transients were trimmed and downmixed. |
+| Shotgun reload | [Shotgun Reload Sound effects by zer0_sol](https://opengameart.org/content/shotgun-reload-sound-effects), First Shell and Rack | CC0. Clips were trimmed and downmixed. |
+| Zombie vocals | [Zombies Sound Pack](https://opengameart.org/content/zombies-sound-pack), clips 6, 11, 16, 18, 19, 21, 23, and 24 | CC0. Downmixed and level-adjusted. |
+| Garage shutter and barricade release | [Garage_door_open by AlienXXX](https://freesound.org/people/AlienXXX/sounds/802083/) and [Metal gate opening and closing by ThabzMalik](https://freesound.org/people/ThabzMalik/sounds/767058/) | CC0. Public previews were trimmed and level-adjusted. |
+| Convoy and combat music | [Big Rock](https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1100305) and [Noise Attack](https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1100629) by Kevin MacLeod (incompetech.com) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source tracks used as supplied, with runtime fades and level changes. |
+| Main menu music | [Rock City Ransom Revised by Ragnar Random](https://opengameart.org/content/rock-music-pack) | CC0. Source track used as supplied. |
+
 ## Counts by category
 
 | Category | Downloaded files imported |

@@ -66,8 +66,10 @@ namespace LastDelivery.Missions
         private Vector3 handoffCameraPosition;
         private Pose loadedPose, receiverStart;
         private bool unloadCuePlayed, receiverAtMark;
+        private float radioCueUntil;
 
         internal bool IsPlaying => beat != Beat.None;
+        internal bool IsRadioCueActive => IsPlaying && Time.time < radioCueUntil;
 
         private void Awake()
         {
@@ -393,6 +395,7 @@ namespace LastDelivery.Missions
         private void RadioLine(string speaker, string line)
         {
             ShowLine(speaker, line);
+            radioCueUntil = Time.time + 1.8f;
             if (radioClick != null)
                 radio.PlayOneShot(radioClick);
         }

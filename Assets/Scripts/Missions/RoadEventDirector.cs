@@ -24,6 +24,14 @@ namespace LastDelivery.Missions
         public string Prompt { get; private set; }
         public bool ShowInteractKey { get; private set; }
 
+        internal bool HasNearbyRequiredCombat(Vector3 position)
+        {
+            foreach (var site in selected)
+                if (site.Required && (site.transform.position - position).sqrMagnitude <= 42f * 42f && site.HasCombat)
+                    return true;
+            return false;
+        }
+
         internal RoadEvent NextRequired
         {
             get

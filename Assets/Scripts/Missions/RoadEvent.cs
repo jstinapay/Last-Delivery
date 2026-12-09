@@ -29,6 +29,7 @@ namespace LastDelivery.Missions
         [SerializeField, Min(0)] private int minimumRounds;
         [SerializeField] private GameObject reinforcementGroup;
         [SerializeField] private Transform encounterShot;
+        [SerializeField] private AudioClip barrierRelease;
 
         private const float ActivationRange = 56f;
         private const float MinimumActivationDistance = 26f;
@@ -47,6 +48,7 @@ namespace LastDelivery.Missions
         public Encounter Kind => encounter;
         internal bool Required => required;
         internal bool IsCleared => claimed;
+        internal bool HasCombat => IsActive && !claimed && EnemiesRemaining > 0;
         internal string Objective => encounter == Encounter.RoadAmbush ? "Secure the service yard" : "Clear the roadworks";
         internal Transform InteractionPoint => interactionPoint;
         internal Transform EncounterShot => encounterShot;
@@ -214,11 +216,11 @@ namespace LastDelivery.Missions
                     break;
                 case Reward.Shotgun:
                     combat.UnlockShotgun();
-                    roadBarrier?.SetActive(false);
+                    OpenBarrier();
                     completionMessage = $"Shotgun collected. {combat.SwapBinding} swaps weapons on foot.";
                     break;
                 case Reward.ClearLane:
-                    roadBarrier?.SetActive(false);
+                    OpenBarrier();
                     pistol.AddReserveRounds(ammunitionReward);
                     completionMessage = $"Lane clear. Added {ammunitionReward} pistol rounds.";
                     break;
@@ -229,6 +231,16 @@ namespace LastDelivery.Missions
             }
 
             messageUntil = Time.time + 3.8f;
+        }
+
+        private void OpenBarrier()
+        {
+            if (roadBarrier == null)
+                return;
+
+            if (barrierRelease != null)
+                AudioSource.PlayClipAtPoint(barrierRelease, roadBarrier.transform.position, .8f);
+            roadBarrier.SetActive(false);
         }
     }
 }

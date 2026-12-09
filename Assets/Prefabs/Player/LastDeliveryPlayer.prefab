@@ -303,7 +303,8 @@ MonoBehaviour:
   muzzle: {fileID: 6904321355844222488}
   muzzleFlash: {fileID: 605350389601577600}
   shotSource: {fileID: 3303999974358346372}
-  shotSound: {fileID: 8300000, guid: 883d0412347854fbdac4aae406006fc2, type: 3}
+  shotSound: {fileID: 8300000, guid: 2dec9d5d06ab4d9a9d691c9be508c668, type: 3}
+  alternateShot: {fileID: 8300000, guid: 5f5255e680ad4e4a807c5cb0d5655c27, type: 3}
   magazineOutSound: {fileID: 8300000, guid: d164c0b1d9adb4cbf86cab224e57b1d2, type: 3}
   magazineInSound: {fileID: 8300000, guid: 288b880aab34f46fbb647f1f3bfda2c6, type: 3}
   magazineCapacity: 6
@@ -1077,9 +1078,10 @@ MonoBehaviour:
   muzzle: {fileID: 7302472053180948834}
   muzzleFlash: {fileID: 7456701070990281798}
   shotSource: {fileID: 3633795059926995655}
-  shotSound: {fileID: 8300000, guid: 883d0412347854fbdac4aae406006fc2, type: 3}
-  magazineOutSound: {fileID: 8300000, guid: d164c0b1d9adb4cbf86cab224e57b1d2, type: 3}
-  magazineInSound: {fileID: 8300000, guid: 288b880aab34f46fbb647f1f3bfda2c6, type: 3}
+  shotSound: {fileID: 8300000, guid: 088033e7a05744968ffc9a33619058ef, type: 3}
+  alternateShot: {fileID: 8300000, guid: 31fe0d7cd264484f970ee0e6e84c5d18, type: 3}
+  magazineOutSound: {fileID: 8300000, guid: 8ffaf4ffff2b48bf807b5e254c96a99e, type: 3}
+  magazineInSound: {fileID: 8300000, guid: f5879020f1cf42068f93d62519d4b2a2, type: 3}
   magazineCapacity: 2
   startingReserve: 2
   damage: 10

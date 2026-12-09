@@ -117,8 +117,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LastDelivery.Zombies.ZombieAI
   animator: {fileID: 4495809066230601468}
   voice: {fileID: 6059803702126050618}
-  groan: {fileID: 8300000, guid: 52673665c545d49d5ab00cc34766ec46, type: 3}
-  attackVoice: {fileID: 8300000, guid: 9d2c8c876504548f38109def22b75852, type: 3}
+  groan: {fileID: 8300000, guid: 381a9567d89344849382f65f4ac9ed39, type: 3}
+  alternateGroan: {fileID: 8300000, guid: ee45afd922304ebab6fd76e339e8809f, type: 3}
+  attackVoice: {fileID: 8300000, guid: b46e6166b7d942caa40d2a943b72d1ad, type: 3}
   meleeImpact: {fileID: 8300000, guid: 52307af5e980e4cb6a24dcc829273439, type: 3}
   variant: 0
   campShelter: {fileID: 0}

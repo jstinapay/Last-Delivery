@@ -31,6 +31,7 @@ namespace LastDelivery.Zombies
         [SerializeField] private Animator animator;
         [SerializeField] private AudioSource voice;
         [SerializeField] private AudioClip groan;
+        [SerializeField] private AudioClip alternateGroan;
         [SerializeField] private AudioClip attackVoice;
         [SerializeField] private AudioClip meleeImpact;
         [SerializeField] private ZombieVariant variant;
@@ -364,7 +365,8 @@ namespace LastDelivery.Zombies
         private void PlayGroan(float now)
         {
             nextGroanAt = now + Random.Range(3.2f, 6f);
-            PlayVoice(groan, 0.68f);
+            AudioClip call = alternateGroan != null && Random.value < .5f ? alternateGroan : groan;
+            PlayVoice(call, 0.68f);
         }
 
         private void PlayVoice(AudioClip clip, float volume)
@@ -372,7 +374,8 @@ namespace LastDelivery.Zombies
             if (voice == null || clip == null)
                 return;
 
-            voice.pitch = Random.Range(0.85f, 1.12f);
+            float basePitch = variant == ZombieVariant.Runner ? 1.12f : variant == ZombieVariant.Brute ? .82f : .97f;
+            voice.pitch = basePitch * Random.Range(.93f, 1.08f);
             voice.PlayOneShot(clip, volume);
         }
 

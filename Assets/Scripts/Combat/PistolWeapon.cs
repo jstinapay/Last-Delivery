@@ -9,6 +9,7 @@ namespace LastDelivery.Combat
         [SerializeField] private GameObject muzzleFlash;
         [SerializeField] private AudioSource shotSource;
         [SerializeField] private AudioClip shotSound;
+        [SerializeField] private AudioClip alternateShot;
         [SerializeField] private AudioClip magazineOutSound;
         [SerializeField] private AudioClip magazineInSound;
         [SerializeField, Min(1)] private int magazineCapacity = 8;
@@ -93,7 +94,9 @@ namespace LastDelivery.Combat
             nextShotAt = Time.time + shotInterval;
             flashEndsAt = Time.time + FlashDuration;
             muzzleFlash.SetActive(true);
-            shotSource.PlayOneShot(shotSound, 0.75f);
+            AudioClip report = alternateShot != null && Random.value < .5f ? alternateShot : shotSound;
+            if (report != null)
+                shotSource.PlayOneShot(report, 0.75f);
             CombatNoise.Emit(muzzle.position, ShotNoiseRadius);
 
             Vector3 barrel = muzzle.position - transform.position;
