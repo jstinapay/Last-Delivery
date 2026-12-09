@@ -1,3 +1,4 @@
+using System;
 using LastDelivery.Player;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -12,6 +13,7 @@ namespace LastDelivery.Combat
         [SerializeField] private PistolWeapon pistol;
         [SerializeField] private PistolWeapon shotgun;
         [SerializeField] private GameObject pistolModel;
+        [SerializeField] private Transform shotgunModel;
         [SerializeField] private Transform shotgunSupportGrip;
         [SerializeField] private Transform supportUpperArm;
         [SerializeField] private Transform supportLowerArm;
@@ -23,7 +25,10 @@ namespace LastDelivery.Combat
         private static readonly int AimState = Animator.StringToHash("Pistol.Aim");
         private static readonly int FireState = Animator.StringToHash("Pistol.Fire");
         private static readonly int ReloadState = Animator.StringToHash("Pistol.Reload");
+        private static readonly int PickupState = Animator.StringToHash("Base Layer.Shotgun Pickup");
+        private static readonly int LocomotionState = Animator.StringToHash("Base Layer.Locomotion");
         private const float FirePoseTime = 0.26f;
+        private const float PickupContact = 0.31f;
 
         private ThirdPersonPlayerController walking;
         private PlayerMotorcycleRider rider;
@@ -46,6 +51,15 @@ namespace LastDelivery.Combat
         private float firePoseEndsAt;
         private bool playingAction;
         private bool fireRequested;
+        private PlayerHealth health;
+        private Action collectShotgun;
+        private float pickupStartedAt;
+        private Transform pickupProp;
+        private Transform pickupPropParent;
+        private Pose pickupPropPose;
+        private Vector3 pickupPropScale;
+        private Quaternion pickupCarryRotation;
+        private bool liftedPickupProp;
 
         private bool shotgunSelected;
         public bool HasShotgun { get; private set; }
@@ -53,11 +67,86 @@ namespace LastDelivery.Combat
         public bool ShotgunEquipped => EquippedWeapon != pistol;
         internal string SwapBinding => swapWeapon?.GetBindingDisplayString(InputBinding.DisplayStringOptions.DontIncludeInteractions) ?? "Q";
         public bool IsAiming { get; private set; }
+        internal bool IsPickingUpShotgun => walking.IsPickingUp;
 
         internal void UnlockShotgun()
         {
             HasShotgun = true;
             EquipShotgun(true);
+        }
+
+        internal bool TryStartShotgunPickup(Transform prop, Action collect)
+        {
+            if (!isActiveAndEnabled || rider.IsMounted || !animator.HasState(0, PickupState)
+                || !walking.BeginPickup(prop.position))
+                return false;
+
+            collectShotgun = collect;
+            pickupStartedAt = Time.time;
+            pickupProp = prop;
+            pickupPropParent = prop.parent;
+            pickupPropPose = new Pose(prop.localPosition, prop.localRotation);
+            pickupPropScale = prop.localScale;
+            liftedPickupProp = false;
+            Vector3 pickupForward = Vector3.ProjectOnPlane(prop.position - transform.position, Vector3.up);
+            pickupCarryRotation = pickupForward.sqrMagnitude > .01f && shotgunModel != null
+                ? Quaternion.LookRotation(pickupForward.normalized + Vector3.down * .15f) * shotgunModel.localRotation
+                : prop.rotation;
+            EquippedWeapon.CancelReload();
+            IsAiming = false;
+            fireRequested = false;
+            firePoseEndsAt = 0f;
+            playingAction = false;
+            RestoreAimCamera();
+            animator.SetLayerWeight(pistolLayer, 0f);
+            pistolModel.SetActive(false);
+            animator.CrossFadeInFixedTime(PickupState, .09f, 0, 0f);
+            return true;
+        }
+
+        private void UpdateShotgunPickup()
+        {
+            var state = animator.IsInTransition(0) ? animator.GetNextAnimatorStateInfo(0) : animator.GetCurrentAnimatorStateInfo(0);
+            if (state.fullPathHash != PickupState)
+            {
+                if (Time.time > pickupStartedAt + .25f)
+                    EndShotgunPickup();
+                return;
+            }
+
+            if (state.normalizedTime >= PickupContact && !liftedPickupProp)
+            {
+                liftedPickupProp = true;
+                pickupProp.SetParent(supportHand, true);
+                pickupProp.SetPositionAndRotation(supportHand.position, pickupCarryRotation);
+            }
+
+            if (state.normalizedTime >= .96f)
+            {
+                var collect = collectShotgun;
+                EndShotgunPickup();
+                collect?.Invoke();
+            }
+        }
+
+        private void EndShotgunPickup()
+        {
+            collectShotgun = null;
+            walking.EndPickup();
+            if (liftedPickupProp && pickupProp != null && pickupPropParent != null)
+            {
+                pickupProp.SetParent(pickupPropParent, false);
+                pickupProp.SetLocalPositionAndRotation(pickupPropPose.position, pickupPropPose.rotation);
+                pickupProp.localScale = pickupPropScale;
+            }
+            pickupProp = null;
+            pickupPropParent = null;
+            liftedPickupProp = false;
+            if (health != null && health.IsAlive && pistolModel != null && animator != null)
+            {
+                pistolModel.SetActive(!shotgunSelected);
+                animator.CrossFadeInFixedTime(LocomotionState, .12f, 0);
+            }
         }
 
         private void EquipShotgun(bool selected)
@@ -81,6 +170,7 @@ namespace LastDelivery.Combat
         {
             walking = GetComponent<ThirdPersonPlayerController>();
             rider = GetComponent<PlayerMotorcycleRider>();
+            health = GetComponent<PlayerHealth>();
         }
 
         private void Start()
@@ -100,6 +190,12 @@ namespace LastDelivery.Combat
         {
             if (Time.timeScale == 0f)
                 return;
+
+            if (IsPickingUpShotgun)
+            {
+                UpdateShotgunPickup();
+                return;
+            }
 
             if (shotgunSelected && rider.IsMounted)
                 EquipShotgun(false);
@@ -131,7 +227,7 @@ namespace LastDelivery.Combat
         private void LateUpdate()
         {
             var weapon = EquippedWeapon;
-            if (Time.timeScale == 0f || view == null)
+            if (Time.timeScale == 0f || view == null || IsPickingUpShotgun)
                 return;
 
             if (weapon.IsReloading)
@@ -299,6 +395,8 @@ namespace LastDelivery.Combat
 
         private void OnDisable()
         {
+            if (walking != null && IsPickingUpShotgun)
+                EndShotgunPickup();
             RestoreChaseCamera();
             if (walking != null)
                 walking.FaceCamera = false;

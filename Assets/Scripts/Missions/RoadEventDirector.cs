@@ -71,6 +71,12 @@ namespace LastDelivery.Missions
                 || (mission.Checkpoint != null && (mission.Checkpoint.IsNearby || mission.Checkpoint.IsFighting)))
                 return;
 
+            if (combat.IsPickingUpShotgun)
+            {
+                Prompt = "Picking up shotgun…";
+                return;
+            }
+
             Vector3 position = player.transform.position;
             RoadEvent nearest = null;
             float bestDistance = float.PositiveInfinity;
@@ -96,7 +102,19 @@ namespace LastDelivery.Missions
             var reward = nearest.GetReward(position, rider.IsMounted, player, pouch);
             if (reward != RoadEvent.Reward.None && rider.TryConsumeInteraction())
             {
-                nearest.Complete(reward, player, pistol, combat, pouch);
+                if (reward == RoadEvent.Reward.Shotgun)
+                {
+                    var site = nearest;
+                    if (combat.TryStartShotgunPickup(site.InteractionPoint,
+                        () => site.Complete(RoadEvent.Reward.Shotgun, player, pistol, combat, pouch)))
+                    {
+                        Prompt = "Picking up shotgun…";
+                        return;
+                    }
+                }
+                else
+                    nearest.Complete(reward, player, pistol, combat, pouch);
+
                 reward = RoadEvent.Reward.None;
             }
 

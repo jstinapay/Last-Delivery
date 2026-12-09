@@ -32,7 +32,9 @@ namespace LastDelivery.Player
         private Vector3 planarVelocity;
         private float verticalVelocity;
         private float distanceSinceFootstep;
+        private Vector3 pickupStand;
         public bool FaceCamera { get; set; }
+        internal bool IsPickingUp { get; private set; }
 
         private void Awake()
         {
@@ -65,11 +67,39 @@ namespace LastDelivery.Player
             animator.SetFloat(VerticalSpeed, 0f);
         }
 
+        internal bool BeginPickup(Vector3 target)
+        {
+            if (!isActiveAndEnabled || !controller.isGrounded || IsPickingUp)
+                return false;
+
+            Vector3 direction = Vector3.ProjectOnPlane(target - transform.position, Vector3.up);
+            pickupStand = transform.position;
+            if (direction.sqrMagnitude > .01f)
+            {
+                facing.rotation = Quaternion.LookRotation(direction);
+                pickupStand += direction - direction.normalized * .55f;
+            }
+            StopMoving();
+            FaceCamera = false;
+            IsPickingUp = true;
+            return true;
+        }
+
+        internal void EndPickup() => IsPickingUp = false;
+
         private void Update()
         {
             float deltaTime = Time.deltaTime;
             if (deltaTime <= 0f)
                 return;
+
+            if (IsPickingUp)
+            {
+                Vector3 step = Vector3.ProjectOnPlane(pickupStand - transform.position, Vector3.up);
+                if (step.sqrMagnitude > .001f)
+                    controller.Move(Vector3.ClampMagnitude(step, 4.5f * deltaTime));
+                return;
+            }
 
             Vector2 input = Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1f);
             Vector3 forward = Vector3.ProjectOnPlane(cameraTarget.forward, Vector3.up).normalized;

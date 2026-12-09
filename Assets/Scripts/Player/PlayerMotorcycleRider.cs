@@ -44,7 +44,8 @@ namespace LastDelivery.Player
 
         internal bool TryConsumeInteraction()
         {
-            if (Time.timeScale == 0f || !isActiveAndEnabled || interact == null || !interact.WasPressedThisFrame()
+            if (Time.timeScale == 0f || !isActiveAndEnabled || movement.IsPickingUp
+                || interact == null || !interact.WasPressedThisFrame()
                 || interactionFrame == Time.frameCount)
                 return false;
 

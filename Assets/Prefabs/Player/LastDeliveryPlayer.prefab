@@ -682,6 +682,7 @@ MonoBehaviour:
   pistol: {fileID: 1424658448433416913}
   shotgun: {fileID: 8898698812319947229}
   pistolModel: {fileID: 6535640539062031011}
+  shotgunModel: {fileID: 2967803031930610765}
   shotgunSupportGrip: {fileID: 6029790801639905761}
   supportUpperArm: {fileID: 3478891761195387607}
   supportLowerArm: {fileID: 8969001022410745563}

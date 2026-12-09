@@ -33,6 +33,7 @@ namespace LastDelivery.Missions
         private const float MinimumActivationDistance = 26f;
         private const float PromptRange = 29f;
         private const float UseRange = 2.6f;
+        private const float ShotgunUseRange = 1.2f;
 
         internal enum Reward { None, FirstAid, Bandages, PistolAmmo, Shotgun, ClearLane }
 
@@ -46,6 +47,7 @@ namespace LastDelivery.Missions
         internal bool Required => required;
         internal bool IsCleared => claimed;
         internal string Objective => encounter == Encounter.RoadAmbush ? "Secure the service yard" : "Clear the roadworks";
+        internal Transform InteractionPoint => interactionPoint;
         public bool IsActive => encounterContents.activeSelf;
         private int EnemiesRemaining
         {
@@ -135,7 +137,8 @@ namespace LastDelivery.Missions
             float bandages = bandagePickup != null ? (bandagePickup.position - position).sqrMagnitude : float.PositiveInfinity;
             if (bandages < primary && bandages <= UseRange * UseRange)
                 return Reward.Bandages;
-            if (primary > UseRange * UseRange)
+            float range = encounter == Encounter.RoadAmbush ? ShotgunUseRange : UseRange;
+            if (primary > range * range)
                 return Reward.None;
 
             return encounter switch
