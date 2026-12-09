@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -12,7 +13,10 @@ namespace LastDelivery.UI
         internal const string MissionScene = "FinalDelivery";
 
         [SerializeField] private Button startGame;
+        [SerializeField] private Button settingsButton;
         [SerializeField] private Button exitGame;
+        [SerializeField] private CanvasGroup mainOptions;
+        [SerializeField] private SettingsMenu settings;
 
         [SerializeField] private AudioSource menuAudio;
         [SerializeField] private AudioClip confirmSound;
@@ -26,27 +30,61 @@ namespace LastDelivery.UI
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             startGame.onClick.AddListener(StartGame);
+            settingsButton.onClick.AddListener(OpenSettings);
+            settings.BackButton.onClick.AddListener(CloseSettings);
             exitGame.onClick.AddListener(ExitGame);
         }
 
         private void Start() => EventSystem.current.SetSelectedGameObject(startGame.gameObject);
 
+        private void Update()
+        {
+            if (leaving || !(Keyboard.current?.escapeKey.wasPressedThisFrame == true
+                || Gamepad.current?.buttonEast.wasPressedThisFrame == true))
+                return;
+
+            if (settings.IsOpen)
+                CloseSettings();
+        }
+
         private void StartGame()
         {
-            if (leaving)
+            if (leaving || !mainOptions.interactable)
                 return;
 
             leaving = true;
             StartCoroutine(ConfirmThenLeave(start: true));
         }
 
+        private void OpenSettings()
+        {
+            if (leaving || !mainOptions.interactable)
+                return;
+
+            SetMainOptionsAvailable(false);
+            settings.Show();
+        }
+
+        private void CloseSettings()
+        {
+            settings.Hide();
+            SetMainOptionsAvailable(true);
+            EventSystem.current.SetSelectedGameObject(settingsButton.gameObject);
+        }
+
         private void ExitGame()
         {
-            if (leaving)
+            if (leaving || !mainOptions.interactable)
                 return;
 
             leaving = true;
             StartCoroutine(ConfirmThenLeave(start: false));
+        }
+
+        private void SetMainOptionsAvailable(bool available)
+        {
+            mainOptions.interactable = available;
+            mainOptions.blocksRaycasts = available;
         }
 
         private IEnumerator ConfirmThenLeave(bool start)

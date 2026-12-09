@@ -30,7 +30,9 @@ namespace LastDelivery.UI
         [SerializeField] private GameObject completePanel;
         [SerializeField] private Button resumeButton;
         [SerializeField] private Button pauseRestartButton;
+        [SerializeField] private Button pauseSettingsButton;
         [SerializeField] private Button pauseMainMenuButton;
+        [SerializeField] private SettingsMenu settings;
         [SerializeField] private Button failedRestartButton;
         [SerializeField] private Button failedMainMenuButton;
         [SerializeField] private Button continueButton;
@@ -62,6 +64,8 @@ namespace LastDelivery.UI
             hud = player.GetComponent<PlayerHealthHud>();
             resumeButton.onClick.AddListener(Resume);
             pauseRestartButton.onClick.AddListener(Restart);
+            pauseSettingsButton.onClick.AddListener(OpenSettings);
+            settings.BackButton.onClick.AddListener(CloseSettings);
             pauseMainMenuButton.onClick.AddListener(ReturnToMainMenu);
             failedRestartButton.onClick.AddListener(Restart);
             failedMainMenuButton.onClick.AddListener(ReturnToMainMenu);
@@ -98,8 +102,15 @@ namespace LastDelivery.UI
             {
                 if (!player.IsAlive)
                 {
+                    if (settings.IsOpen)
+                        settings.Hide();
                     pausePanel.SetActive(false);
                     OpenMenu(Screen.Failed, failedPanel, failedRestartButton);
+                }
+                else if (settings.IsOpen)
+                {
+                    if (PausePressed() || Gamepad.current?.buttonEast.wasPressedThisFrame == true)
+                        CloseSettings();
                 }
                 else if (PausePressed())
                     Resume();
@@ -148,6 +159,22 @@ namespace LastDelivery.UI
             hud.SetVisible(!mission.CutscenePlaying);
             RestoreSimulation();
             StartCoroutine(RestoreInputNextFrame());
+        }
+
+        private void OpenSettings()
+        {
+            if (screen != Screen.Paused || leaving)
+                return;
+
+            pausePanel.SetActive(false);
+            settings.Show();
+        }
+
+        private void CloseSettings()
+        {
+            settings.Hide();
+            pausePanel.SetActive(true);
+            EventSystem.current.SetSelectedGameObject(pauseSettingsButton.gameObject);
         }
 
         private IEnumerator RestoreInputNextFrame()

@@ -1,3 +1,4 @@
+using LastDelivery.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -48,7 +49,7 @@ namespace LastDelivery.Player
             if (Cursor.lockState != CursorLockMode.Locked)
                 return;
 
-            Vector2 delta = look.ReadValue<Vector2>() * degreesPerPixel;
+            Vector2 delta = look.ReadValue<Vector2>() * (degreesPerPixel * GameSettings.LookSensitivity);
             yaw = Mathf.Repeat(yaw + delta.x, 360f);
             pitch = Mathf.Clamp(pitch - delta.y, minimumPitch, maximumPitch);
 
