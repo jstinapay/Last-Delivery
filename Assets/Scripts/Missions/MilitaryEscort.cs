@@ -23,14 +23,10 @@ namespace LastDelivery.Missions
         [SerializeField] private AudioClip radioClick;
 
         private enum Phase { Standby, Opening, Staging, Following, Holding }
-        private enum EscortFormation { Follow, Lead, Flank }
-
-        [SerializeField] private EscortFormation formation = EscortFormation.Lead;
         [SerializeField, Min(0f)] private float flankOffset = 3.6f;
         [SerializeField] private int flankSide = -1;
-        [SerializeField, Min(0f)] private float formationLead = 1.5f;
-        [SerializeField, Min(0f)] private float leadDistance = 11f;
-        [SerializeField, Min(0f)] private float leadOffset = 3.2f;
+        [SerializeField, Min(0f)] private float formationLead = 3f;
+        [SerializeField, Min(8f)] private float leadDistance = 11f;
 
         private Phase phase;
         private readonly Collider[] nearby = new Collider[64];
@@ -39,6 +35,8 @@ namespace LastDelivery.Missions
         private string caption;
         private const float RamSpeed = 6f;
         private const float CatchupSpeed = 36f;
+        private const float MinimumFlankOffset = 2.6f;
+        private const float PassingLookAhead = 14f;
         private static readonly Vector3 Hull = new Vector3(1.48f, 1.15f, 2.75f);
         private static readonly Vector3 Bumper = new Vector3(1.42f, 1f, .15f);
         private readonly RaycastHit[] sweepHits = new RaycastHit[64];
@@ -181,68 +179,40 @@ namespace LastDelivery.Missions
                 bikeRemaining = destination.RoadDistanceFrom(motorcycle.transform.position);
             }
 
-            Vector3 center = SampleRoute(progress, out Vector3 forward);
-            Vector3 ahead = SampleRoute(progress + 14f, out Vector3 aheadForward);
-            Quaternion heading = Quaternion.LookRotation(forward);
-            Vector3 right = heading * Vector3.right;
-            float flank = (flankSide < 0 ? -1f : 1f) * flankOffset;
-            float lead = (flankSide < 0 ? -1f : 1f) * leadOffset;
-            bool straight = progress > 20f && stations[stations.Length - 1] - progress > 35f
-                && Vector3.Dot(forward, aheadForward) > .99f
-                && Vector3.Angle(forward, ahead - center) < 4f;
-            bool flankClear = straight
-                && !PathBlocked(center, center + right * flank, heading)
-                && !PathBlocked(center + right * flank, ahead + right * flank, heading);
-            bool canFlank = flankClear && formation == EscortFormation.Flank;
-
-            // The lead lane is checked over the next 10m so it can follow a bend instead of
-            // only existing on dead-straight road. Pick the widest clear offset: street lights
-            // and roadside props overhang this route, so a fixed 3m lane would clip them.
-            Vector3 laneAhead = SampleRoute(progress + 10f, out Vector3 laneForward);
-            Vector3 laneRight = Quaternion.LookRotation(laneForward) * Vector3.right;
-            float leadTarget = 0f;
-            if (formation == EscortFormation.Lead
-                && progress > 20f && stations[stations.Length - 1] - progress > 25f)
-            {
-                float side = Mathf.Sign(lead);
-                for (float magnitude = leadOffset; magnitude >= 1f; magnitude -= .5f)
-                {
-                    float candidate = side * magnitude;
-                    if (!PathBlocked(center, center + right * candidate, heading)
-                        && !PathBlocked(center + right * candidate, laneAhead + laneRight * candidate, heading))
-                    {
-                        leadTarget = candidate;
-                        break;
-                    }
-                }
-            }
-
-            // Lead keeps the truck ahead of the rider so the convoy, its gunner and the ramming
-            // are in view. On bends it closes the gap to 7m but never falls behind.
-            float gap;
-            if (formation == EscortFormation.Lead)
-                gap = -(straight ? leadDistance : Mathf.Max(7f, leadDistance * .6f));
-            else if (canFlank)
-                gap = -formationLead;
-            else
-                gap = 18f;
             float fraction = Mathf.InverseLerp(stations[segment], stations[segment + 1], progress);
             float truckRemaining = Mathf.Lerp(roadRemaining[segment], roadRemaining[segment + 1], fraction);
+            float truckLead = bikeRemaining - truckRemaining;
             bool pastTurnout = bikeRemaining < roadRemaining[roadRemaining.Length - 1] - 20f;
-            bool ridingForward = rider.MountedMotorcycle == motorcycle && motorcycle.ForwardSpeed > .5f;
-            float gapError = truckRemaining - bikeRemaining - gap;
-            float desired = ridingForward || pastTurnout
-                ? Mathf.Clamp(motorcycle.ForwardSpeed + gapError * 1.4f, 0f, CatchupSpeed)
+            float bikeSpeed = motorcycle.ForwardSpeed;
+            bool keepingFormation = rider.MountedMotorcycle == motorcycle && bikeSpeed >= -.5f;
+
+            Vector3 center = SampleRoute(progress, out Vector3 forward);
+            Quaternion heading = Quaternion.LookRotation(forward);
+            Vector3 right = heading * Vector3.right;
+            float targetOffset = GetFormationOffset(center, forward, heading, bikeSpeed, out float targetLead);
+            float mergeClearance = Mathf.Abs(laneOffset) > .25f ? 8f : 5f;
+            if (targetOffset == 0f && keepingFormation && truckLead < mergeClearance
+                && stations[stations.Length - 1] - progress > 20f)
+            {
+                // Stay in a clear passing lane until the truck can merge ahead of the rider.
+                Vector3 ahead = SampleRoute(progress + PassingLookAhead, out Vector3 aheadForward);
+                float side = flankSide < 0 ? -1f : 1f;
+                targetOffset = FindClearOffset(center, ahead, heading, aheadForward, side);
+                if (targetOffset == 0f)
+                    targetOffset = FindClearOffset(center, ahead, heading, aheadForward, -side);
+            }
+
+            float gapError = targetLead - truckLead;
+            float desired = keepingFormation || pastTurnout
+                ? Mathf.Clamp(bikeSpeed + gapError * 1.4f, 0f, CatchupSpeed)
                 : 0f;
-            if (!straight)
-                desired = Mathf.Min(desired, 17f);
             speed = Mathf.MoveTowards(speed, desired, (desired < speed ? 25f : 8f) * Time.deltaTime);
             if (desired == 0f && !pastTurnout)
                 speed = 0f;
 
             float nextProgress = Mathf.Min(progress + speed * Time.deltaTime, stations[stations.Length - 1]);
             Vector3 nextCenter = SampleRoute(nextProgress, out Vector3 nextForward);
-            float nextOffset = Mathf.MoveTowards(laneOffset, canFlank ? flank : leadTarget, (1f + .16f * speed) * Time.deltaTime);
+            float nextOffset = Mathf.MoveTowards(laneOffset, targetOffset, (1f + .16f * speed) * Time.deltaTime);
             Vector3 next = nextCenter + Vector3.Cross(Vector3.up, nextForward) * nextOffset;
             if (nextProgress > progress || (pastTurnout && !Mathf.Approximately(nextOffset, laneOffset)))
             {
@@ -251,8 +221,7 @@ namespace LastDelivery.Missions
                     speed = 0f;
                     // A roadside obstacle can block forward motion before the merge finishes.
                     // Finish the merge in place, or return to the authored lane if necessary.
-                    float preferredOffset = canFlank ? flank : leadTarget;
-                    if (!TryShiftLane(center, right, heading, preferredOffset) && preferredOffset != 0f)
+                    if (!TryShiftLane(center, right, heading, targetOffset) && targetOffset != 0f)
                         TryShiftLane(center, right, heading, 0f);
                 }
                 else
@@ -270,6 +239,40 @@ namespace LastDelivery.Missions
             }
             engine.pitch = .72f + speed * .021f;
             roadNoise.volume = Mathf.Lerp(0f, .20f, speed / 28f);
+        }
+
+        private float GetFormationOffset(Vector3 center, Vector3 forward, Quaternion heading, float bikeSpeed,
+            out float targetLead)
+        {
+            targetLead = leadDistance;
+            // Start pulling ahead while there is still room to gain the distance needed to merge.
+            float lookAhead = Mathf.Clamp(Mathf.Max(speed, bikeSpeed) * 1.3f, 24f, 36f);
+            if (progress <= 20f || stations[stations.Length - 1] - progress <= lookAhead + 20f)
+                return 0f;
+
+            Vector3 ahead = SampleRoute(progress + lookAhead, out Vector3 aheadForward);
+            if (Vector3.Dot(forward, aheadForward) <= .99f || Vector3.Angle(forward, ahead - center) >= 4f)
+                return 0f;
+
+            float offset = FindClearOffset(center, ahead, heading, aheadForward, flankSide < 0 ? -1f : 1f);
+            if (offset != 0f)
+                targetLead = formationLead;
+            return offset;
+        }
+
+        private float FindClearOffset(Vector3 center, Vector3 ahead, Quaternion heading, Vector3 aheadForward, float side)
+        {
+            Vector3 right = heading * Vector3.right;
+            Vector3 aheadRight = Vector3.Cross(Vector3.up, aheadForward).normalized;
+            for (float magnitude = flankOffset; magnitude >= MinimumFlankOffset; magnitude -= .5f)
+            {
+                float offset = side * magnitude;
+                Vector3 lane = center + right * offset;
+                if (!PathBlocked(center, lane, heading) && !PathBlocked(lane, ahead + aheadRight * offset, heading))
+                    return offset;
+            }
+
+            return 0f;
         }
 
         private Vector3 SampleRoute(float station, out Vector3 forward)
@@ -355,17 +358,14 @@ namespace LastDelivery.Missions
             for (int i = 0; i < count; i++)
                 RecordContact(sweepHits[i].collider);
 
-            bool hit = false;
             if (speed >= RamSpeed && Vector3.Dot(path, heading * Vector3.forward) > 0f)
             {
                 foreach (ZombieAI zombie in currentContacts)
                 {
                     if (previousContacts.Contains(zombie)) continue;
                     zombie.TakeDamage(75, nose);
-                    hit = true;
                 }
             }
-            if (hit) speed *= .62f;
             (previousContacts, currentContacts) = (currentContacts, previousContacts);
         }
 

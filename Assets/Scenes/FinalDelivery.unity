@@ -3430,12 +3430,10 @@ MonoBehaviour:
   radio: {fileID: 957463632}
   door: {fileID: 1571183340}
   radioClick: {fileID: 8300000, guid: 562a3003dfbb24fdc8c9ba676ba8c4d1, type: 3}
-  formation: 1
   flankOffset: 3.6
   flankSide: -1
-  formationLead: 1.5
+  formationLead: 3
   leadDistance: 11
-  leadOffset: 3.2
 --- !u!4 &94638155
 Transform:
   m_ObjectHideFlags: 0
