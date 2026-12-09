@@ -41,6 +41,8 @@ namespace LastDelivery.Vehicles
 
         internal void SetBoardingBlocked(bool blocked) => boardingBlocked = blocked;
 
+        internal void SetControlsSuspended(bool suspended) => controls.Suspended = suspended;
+
         internal bool TryBoard(Component candidate, Keyboard keyboard, int cameraPriority)
         {
             if (!CanBoard)

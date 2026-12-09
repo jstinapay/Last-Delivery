@@ -51,7 +51,7 @@ namespace LastDelivery.Missions
 
             Prompt = null;
             ShowInteractKey = false;
-            if (!player.IsAlive || mission.State != MissionState.Active
+            if (!player.IsAlive || mission.State != MissionState.Active || mission.CutscenePlaying
                 || (mission.Checkpoint != null && (mission.Checkpoint.IsNearby || mission.Checkpoint.IsFighting)))
                 return;
 

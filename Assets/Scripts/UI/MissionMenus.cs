@@ -1,7 +1,6 @@
 using System.Collections;
 using LastDelivery.Missions;
 using LastDelivery.Player;
-using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -21,7 +20,7 @@ namespace LastDelivery.UI
             Dying,
             Failed,
             Complete,
-            Ending
+            Credits
         }
 
         [SerializeField] private PlayerHealth player;
@@ -29,7 +28,6 @@ namespace LastDelivery.UI
         [SerializeField] private GameObject pausePanel;
         [SerializeField] private GameObject failedPanel;
         [SerializeField] private GameObject completePanel;
-        [SerializeField] private CanvasGroup endingPanel;
         [SerializeField] private Button resumeButton;
         [SerializeField] private Button pauseRestartButton;
         [SerializeField] private Button pauseMainMenuButton;
@@ -37,24 +35,15 @@ namespace LastDelivery.UI
         [SerializeField] private Button failedMainMenuButton;
         [SerializeField] private Button continueButton;
         [SerializeField] private Button completeMainMenuButton;
-        [SerializeField] private Camera missionCamera;
-        [SerializeField] private Camera endingCamera;
-        [SerializeField] private Transform endingCameraEnd;
-        [SerializeField] private TMP_Text endingCaption;
         [SerializeField] private CanvasGroup creditsPanel;
-        [SerializeField] private Transform campReceiver;
-        [SerializeField] private Transform receiverMark;
-        [SerializeField] private Animator receiverAnimator;
         [SerializeField] private AudioSource endingMusic;
         [SerializeField] private AudioSource menuAudio;
         [SerializeField] private AudioClip confirmSound;
 
         private const float DeathAnimationTime = 0.86f;
         private const float ResultHold = 2.8f;
-        private const float HandoffShotDuration = 5.5f;
         private const float CreditsFadeDuration = 1.4f;
         private const float CreditsHold = 6f;
-        private const float ReceiverWalkDuration = 1.4f;
 
         private PlayerInput input;
         private ThirdPersonCameraOrbit orbit;
@@ -76,10 +65,9 @@ namespace LastDelivery.UI
             pauseMainMenuButton.onClick.AddListener(ReturnToMainMenu);
             failedRestartButton.onClick.AddListener(Restart);
             failedMainMenuButton.onClick.AddListener(ReturnToMainMenu);
-            continueButton.onClick.AddListener(ContinueToEnding);
+            continueButton.onClick.AddListener(ContinueToCredits);
             completeMainMenuButton.onClick.AddListener(ReturnToMainMenu);
             menuAudio.ignoreListenerPause = true;
-            endingMusic.ignoreListenerPause = true;
         }
 
         private void Update()
@@ -98,7 +86,7 @@ namespace LastDelivery.UI
                 else if (mission.State == MissionState.Complete)
                 {
                     OpenMenu(Screen.Complete, completePanel, continueButton);
-                    StartCoroutine(BeginEndingAfterResult());
+                    StartCoroutine(BeginCreditsAfterResult());
                 }
                 else if (PausePressed())
                     OpenMenu(Screen.Paused, pausePanel, resumeButton);
@@ -154,7 +142,7 @@ namespace LastDelivery.UI
             screen = Screen.Playing;
             pausePanel.SetActive(false);
             EventSystem.current.SetSelectedGameObject(null);
-            hud.SetVisible(true);
+            hud.SetVisible(!mission.CutscenePlaying);
             RestoreSimulation();
             StartCoroutine(RestoreInputNextFrame());
         }
@@ -166,7 +154,7 @@ namespace LastDelivery.UI
             if (screen != Screen.Playing || leaving || !player.IsAlive)
                 yield break;
 
-            if (inputWasActive && mission.State == MissionState.Active)
+            if (inputWasActive && mission.State == MissionState.Active && !mission.CutscenePlaying)
             {
                 input.ActivateInput();
                 if (orbit.isActiveAndEnabled)
@@ -174,63 +162,37 @@ namespace LastDelivery.UI
             }
         }
 
-        private IEnumerator BeginEndingAfterResult()
+        private IEnumerator BeginCreditsAfterResult()
         {
             yield return new WaitForSecondsRealtime(ResultHold);
-            BeginEnding();
+            BeginCredits();
         }
 
-        private void ContinueToEnding()
+        private void ContinueToCredits()
         {
             if (screen != Screen.Complete || leaving)
                 return;
 
             PlayConfirmation();
-            BeginEnding();
+            BeginCredits();
         }
 
-        private void BeginEnding()
+        private void BeginCredits()
         {
             if (screen != Screen.Complete || leaving)
                 return;
 
-            screen = Screen.Ending;
+            screen = Screen.Credits;
             completePanel.SetActive(false);
             EventSystem.current.SetSelectedGameObject(null);
-            endingPanel.alpha = 0f;
-            endingPanel.gameObject.SetActive(true);
-            missionCamera.enabled = false;
-            endingCamera.enabled = true;
-            StartCoroutine(PlayEnding());
+            StartCoroutine(PlayCredits());
         }
 
-        private IEnumerator PlayEnding()
+        private IEnumerator PlayCredits()
         {
-            Transform shot = endingCamera.transform;
-            Vector3 startPosition = shot.position;
-            Quaternion startRotation = shot.rotation;
-            Vector3 receiverStart = campReceiver.position;
-            endingCaption.SetText("Thank you. This will keep the camp going another night.");
-            endingMusic.Play();
-            receiverAnimator.Play("Walk", 0, 0f);
-            bool receiving = false;
-
-            for (float elapsed = 0f; elapsed < HandoffShotDuration; elapsed += Time.unscaledDeltaTime)
-            {
-                float cameraProgress = Mathf.SmoothStep(0f, 1f, elapsed / HandoffShotDuration);
-                shot.SetPositionAndRotation(Vector3.Lerp(startPosition, endingCameraEnd.position, cameraProgress),
-                    Quaternion.Slerp(startRotation, endingCameraEnd.rotation, cameraProgress));
-
-                float receiverProgress = Mathf.Clamp01(elapsed / ReceiverWalkDuration);
-                campReceiver.position = Vector3.Lerp(receiverStart, receiverMark.position, receiverProgress);
-                if (receiverProgress >= 1f && !receiving)
-                {
-                    receiverAnimator.Play("Receive", 0, 0f);
-                    receiving = true;
-                }
-                endingPanel.alpha = Mathf.Clamp01((elapsed - ReceiverWalkDuration) * 2f);
-                yield return null;
-            }
+            endingMusic.ignoreListenerPause = true;
+            if (!endingMusic.isPlaying)
+                endingMusic.Play();
 
             creditsPanel.alpha = 0f;
             creditsPanel.gameObject.SetActive(true);
@@ -240,7 +202,6 @@ namespace LastDelivery.UI
                 yield return null;
             }
             creditsPanel.alpha = 1f;
-            endingPanel.gameObject.SetActive(false);
             yield return new WaitForSecondsRealtime(CreditsHold - 1f);
 
             float musicLevel = endingMusic.volume;

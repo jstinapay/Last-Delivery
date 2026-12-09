@@ -49,15 +49,20 @@ namespace LastDelivery.Player
 
         public void SetRiding(bool riding)
         {
+            StopMoving();
+            facing.localRotation = Quaternion.identity;
+            animator.SetBool(Grounded, true);
+            animator.SetBool("Riding", riding);
+            enabled = !riding;
+        }
+
+        internal void StopMoving()
+        {
             planarVelocity = Vector3.zero;
             distanceSinceFootstep = 0f;
             verticalVelocity = 0f;
-            facing.localRotation = Quaternion.identity;
             animator.SetFloat(Speed, 0f);
-            animator.SetBool(Grounded, true);
             animator.SetFloat(VerticalSpeed, 0f);
-            animator.SetBool("Riding", riding);
-            enabled = !riding;
         }
 
         private void Update()

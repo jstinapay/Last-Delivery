@@ -13,7 +13,7 @@ namespace LastDelivery.Missions
         [SerializeField] private SurvivorDefender gunner;
         [SerializeField] private Animator driver;
         [SerializeField] private Transform controls, driverSeat;
-        [SerializeField] private Unity.Cinemachine.CinemachineCamera garageCamera;
+        [SerializeField] private MissionCutscenes cutscenes;
         [SerializeField] private DeliveryPoint destination;
         [SerializeField] private MotorcycleMount motorcycle;
         [SerializeField] private PlayerMotorcycleRider rider;
@@ -48,6 +48,9 @@ namespace LastDelivery.Missions
         private float[] stations, roadRemaining;
         private float progress, laneOffset;
         private int segment;
+#if UNITY_EDITOR
+        private int deployedFrame;
+#endif
 
         internal bool CanCover => phase == Phase.Following || phase == Phase.Holding;
         public string RadioLine => Time.time < radioUntil ? caption : null;
@@ -73,9 +76,14 @@ namespace LastDelivery.Missions
         {
             if (phase != Phase.Standby) return;
             phase = Phase.Opening;
-            garageCamera.gameObject.SetActive(true);
-            Transmit(postManned ? "Checkpoint secure. Opening the motor pool. Your escort is ready."
-                : "Reserve crew here. Opening the garage. We’ll cover your ride.");
+#if UNITY_EDITOR
+            deployedFrame = Time.frameCount;
+#endif
+            if (cutscenes != null && cutscenes.isActiveAndEnabled)
+                cutscenes.BeginEscort(this, postManned);
+            else
+                Transmit(postManned ? "You cleared the road. We’ll ride with you."
+                    : "Reserve crew here. We’ll ride with you.");
             driver.CrossFadeInFixedTime("Operate", .12f);
             door.Play();
             engine.Play();
@@ -94,11 +102,13 @@ namespace LastDelivery.Missions
             if (Time.deltaTime <= 0 || phase == Phase.Standby || phase == Phase.Holding) return;
             if (phase == Phase.Opening)
             {
-                if (Keyboard.current != null && Keyboard.current.digit8Key.wasPressedThisFrame)
+#if UNITY_EDITOR
+                if (Time.frameCount != deployedFrame && Keyboard.current?.digit8Key.wasPressedThisFrame == true)
                 {
-                    SkipGarageSequence();
+                    FinishDeployment();
                     return;
                 }
+#endif
 
                 shutter.position = Vector3.MoveTowards(shutter.position, shutterOpen, 2f * Time.deltaTime);
                 if (shutter.position != shutterOpen) return;
@@ -113,16 +123,12 @@ namespace LastDelivery.Missions
                     driver.transform.position = Vector3.MoveTowards(driver.transform.position, step, 2f * Time.deltaTime);
                     return;
                 }
-                driver.transform.SetPositionAndRotation(driverSeat.position, driverSeat.rotation);
-                driver.Play("Driving");
-                phase = Phase.Staging;
+                FinishDeployment();
                 return;
             }
 
             if (phase == Phase.Staging)
             {
-                if (Vector3.Distance(truck.position, staging.position) < 8f || rider.IsMounted)
-                    garageCamera.gameObject.SetActive(false);
                 if (Move(staging.position, 3f)) phase = Phase.Following;
                 return;
             }
@@ -139,18 +145,22 @@ namespace LastDelivery.Missions
             Transmit("We’ll hold them here. Get the ammunition to camp.");
         }
 
-        private void SkipGarageSequence()
+        internal void FinishDeployment()
         {
+            if (phase != Phase.Opening)
+                return;
             shutter.position = shutterOpen;
             driver.transform.SetPositionAndRotation(driverSeat.position, driverSeat.rotation);
             driver.Play("Driving");
-            garageCamera.gameObject.SetActive(false);
             phase = Phase.Staging;
+            if (cutscenes != null)
+                cutscenes.EndEscort(this);
         }
 
         private void OnDisable()
         {
-            if (garageCamera != null) garageCamera.gameObject.SetActive(false);
+            if (cutscenes != null)
+                cutscenes.EndEscort(this);
         }
 
         private bool Move(Vector3 goal, float pace)

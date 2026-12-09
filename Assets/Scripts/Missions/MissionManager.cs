@@ -1,9 +1,5 @@
-using System.Collections;
-using LastDelivery.Combat;
 using LastDelivery.Player;
-using Unity.Cinemachine;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace LastDelivery.Missions
 {
@@ -33,21 +29,17 @@ namespace LastDelivery.Missions
         [SerializeField] private PlayerHealth player;
         [SerializeField] private DeliveryPoint deliveryPoint;
         [SerializeField] private DeliveryCargo ammunition;
-        [SerializeField] private CinemachineCamera handoffCamera;
-        [SerializeField] private AudioClip unloadSound;
         [SerializeField] private MilitaryCheckpoint checkpoint;
         [SerializeField] private RoadEventDirector roadEvents;
 
         public RoadEventDirector RoadEvents => roadEvents;
 
-        private const float CargoMoveStartsAt = 0.35f;
-        private const float CargoMoveDuration = 1.05f;
-        private const float SequenceDuration = 2.1f;
-
         private PlayerMotorcycleRider rider;
+        private MissionCutscenes cutscenes;
 
         public MilitaryCheckpoint Checkpoint => checkpoint;
         public MissionState State { get; private set; }
+        internal bool CutscenePlaying => cutscenes != null && cutscenes.IsPlaying;
         public DeliveryAvailability Availability { get; private set; }
         public bool PlayerIsAlive => player != null && player.IsAlive;
         public string InteractBinding => rider.InteractBinding;
@@ -56,16 +48,26 @@ namespace LastDelivery.Missions
             && ammunition.Motorcycle.CanBoard
             && (ammunition.Motorcycle.Seat.position - player.transform.position).sqrMagnitude < 3.24f;
 
-        private void Awake() => rider = player.GetComponent<PlayerMotorcycleRider>();
+        private void Awake()
+        {
+            rider = player.GetComponent<PlayerMotorcycleRider>();
+            cutscenes = GetComponent<MissionCutscenes>();
+        }
 
         private void Update()
         {
-            if (Time.timeScale == 0f || State != MissionState.Active || !PlayerIsAlive)
+            if (Time.timeScale == 0f || State != MissionState.Active || CutscenePlaying || !PlayerIsAlive)
                 return;
 
             Availability = GetAvailability();
             if (Availability == DeliveryAvailability.Ready && rider.TryConsumeInteraction())
-                StartCoroutine(Deliver());
+            {
+                State = MissionState.Delivering;
+                if (cutscenes != null && cutscenes.isActiveAndEnabled)
+                    cutscenes.BeginHandoff(ammunition.transform, deliveryPoint.CargoDropOff);
+                else
+                    FinishDelivery();
+            }
         }
 
         private DeliveryAvailability GetAvailability()
@@ -87,78 +89,18 @@ namespace LastDelivery.Missions
             return motorcycle.CanExit ? DeliveryAvailability.Ready : DeliveryAvailability.StopMotorcycle;
         }
 
-        private IEnumerator Deliver()
+        internal void FinishDelivery()
         {
-            State = MissionState.Delivering;
-            LockGameplayControls();
-
-            PrioritySettings previousPriority = default;
-            if (handoffCamera != null)
-            {
-                previousPriority = handoffCamera.Priority;
-                handoffCamera.Priority = 100;
-            }
-
-            var cargo = ammunition.transform;
-            var destination = deliveryPoint.CargoDropOff;
-            Vector3 startPosition = cargo.position;
-            Quaternion startRotation = cargo.rotation;
-            Vector3 loadedPosition = cargo.localPosition;
-            Quaternion loadedRotation = cargo.localRotation;
-            bool unloaded = false;
-
-            for (float elapsed = 0f; elapsed < SequenceDuration; elapsed += Time.deltaTime)
-            {
-                if (!PlayerIsAlive)
-                    break;
-
-                if (!unloaded)
-                {
-                    float t = Mathf.Clamp01((elapsed - CargoMoveStartsAt) / CargoMoveDuration);
-                    float blend = Mathf.SmoothStep(0f, 1f, t);
-                    Vector3 lift = Vector3.up * (Mathf.Sin(Mathf.PI * t) * 0.8f);
-                    cargo.SetPositionAndRotation(Vector3.Lerp(startPosition, destination.position, blend) + lift,
-                        Quaternion.Slerp(startRotation, destination.rotation, blend));
-
-                    if (t >= 1f)
-                    {
-                        ammunition.UnloadAt(destination);
-                        if (unloadSound != null)
-                            AudioSource.PlayClipAtPoint(unloadSound, destination.position, 0.8f);
-                        unloaded = true;
-                    }
-                }
-
-                yield return null;
-            }
-
-            if (!PlayerIsAlive)
-            {
-                if (!unloaded)
-                    cargo.SetLocalPositionAndRotation(loadedPosition, loadedRotation);
-                if (handoffCamera != null)
-                    handoffCamera.Priority = previousPriority;
-                State = MissionState.Active;
-                yield break;
-            }
-
-            if (!unloaded)
-                ammunition.UnloadAt(destination);
-
+            if (State != MissionState.Delivering || !PlayerIsAlive)
+                return;
+            ammunition.UnloadAt(deliveryPoint.CargoDropOff);
             State = MissionState.Complete;
         }
 
-        private void LockGameplayControls()
+        internal void CancelDelivery()
         {
-            if (rider.IsMounted)
-                rider.MountedMotorcycle.StopDriving(rider);
-
-            rider.enabled = false;
-            if (player.TryGetComponent<ThirdPersonCameraOrbit>(out var orbit))
-                orbit.enabled = false;
-            if (player.TryGetComponent<PlayerPistolCombat>(out var pistol))
-                pistol.enabled = false;
-            player.GetComponent<PlayerInput>().DeactivateInput();
+            if (State == MissionState.Delivering)
+                State = MissionState.Active;
         }
     }
 }
