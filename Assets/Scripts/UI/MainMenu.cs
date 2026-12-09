@@ -17,6 +17,9 @@ namespace LastDelivery.UI
         [SerializeField] private Button exitGame;
         [SerializeField] private CanvasGroup mainOptions;
         [SerializeField] private SettingsMenu settings;
+        [SerializeField] private GameObject exitConfirmation;
+        [SerializeField] private Button cancelExitButton;
+        [SerializeField] private Button confirmExitButton;
 
         [SerializeField] private AudioSource menuAudio;
         [SerializeField] private AudioClip confirmSound;
@@ -32,7 +35,9 @@ namespace LastDelivery.UI
             startGame.onClick.AddListener(StartGame);
             settingsButton.onClick.AddListener(OpenSettings);
             settings.BackButton.onClick.AddListener(CloseSettings);
-            exitGame.onClick.AddListener(ExitGame);
+            exitGame.onClick.AddListener(OpenExitConfirmation);
+            cancelExitButton.onClick.AddListener(CancelExit);
+            confirmExitButton.onClick.AddListener(ExitGame);
         }
 
         private void Start() => EventSystem.current.SetSelectedGameObject(startGame.gameObject);
@@ -43,7 +48,9 @@ namespace LastDelivery.UI
                 || Gamepad.current?.buttonEast.wasPressedThisFrame == true))
                 return;
 
-            if (settings.IsOpen)
+            if (exitConfirmation.activeSelf)
+                CancelExit();
+            else if (settings.IsOpen)
                 CloseSettings();
         }
 
@@ -72,9 +79,29 @@ namespace LastDelivery.UI
             EventSystem.current.SetSelectedGameObject(settingsButton.gameObject);
         }
 
-        private void ExitGame()
+        private void OpenExitConfirmation()
         {
             if (leaving || !mainOptions.interactable)
+                return;
+
+            SetMainOptionsAvailable(false);
+            exitConfirmation.SetActive(true);
+            EventSystem.current.SetSelectedGameObject(cancelExitButton.gameObject);
+        }
+
+        private void CancelExit()
+        {
+            if (leaving || !exitConfirmation.activeSelf)
+                return;
+
+            exitConfirmation.SetActive(false);
+            SetMainOptionsAvailable(true);
+            EventSystem.current.SetSelectedGameObject(exitGame.gameObject);
+        }
+
+        private void ExitGame()
+        {
+            if (leaving || !exitConfirmation.activeSelf)
                 return;
 
             leaving = true;
