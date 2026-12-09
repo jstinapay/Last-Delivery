@@ -82,8 +82,13 @@ namespace LastDelivery.Missions
             float bestDistance = float.PositiveInfinity;
             foreach (var site in selected)
             {
-                if (site.TryActivate(position) && site.Required)
-                    site.SupplyAmmunition(pistol);
+                if (site.TryActivate(position))
+                {
+                    if (site.Required)
+                        site.SupplyAmmunition(pistol);
+                    if (mission.TryBeginEncounter(site.EncounterShot))
+                        return;
+                }
                 site.CheckRoadworks(pistol, player, combat, pouch);
                 if (!site.IsNearby(position))
                     continue;

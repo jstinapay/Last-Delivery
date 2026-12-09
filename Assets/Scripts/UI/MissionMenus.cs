@@ -89,7 +89,10 @@ namespace LastDelivery.UI
                     StartCoroutine(BeginCreditsAfterResult());
                 }
                 else if (PausePressed())
+                {
+                    mission.EndEncounter();
                     OpenMenu(Screen.Paused, pausePanel, resumeButton);
+                }
             }
             else if (screen == Screen.Paused)
             {

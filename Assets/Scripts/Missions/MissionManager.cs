@@ -41,6 +41,8 @@ namespace LastDelivery.Missions
         public MilitaryCheckpoint Checkpoint => checkpoint;
         public MissionState State { get; private set; }
         internal bool CutscenePlaying => cutscenes != null && cutscenes.IsPlaying;
+        internal bool TryBeginEncounter(Transform shot) => cutscenes != null && cutscenes.TryBeginEncounter(shot);
+        internal void EndEncounter() => cutscenes?.EndEncounter();
         public DeliveryAvailability Availability { get; private set; }
         public bool PlayerIsAlive => player != null && player.IsAlive;
         public string InteractBinding => rider.InteractBinding;

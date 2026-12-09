@@ -14037,6 +14037,7 @@ MonoBehaviour:
   ammunitionReward: 0
   required: 1
   minimumRounds: 24
+  encounterShot: {fileID: 2138000431}
 --- !u!4 &328116655
 Transform:
   m_ObjectHideFlags: 0
@@ -17720,6 +17721,7 @@ MonoBehaviour:
   rewardProps: {fileID: 1112632335}
   roadBarrier: {fileID: 0}
   ammunitionReward: 6
+  encounterShot: {fileID: 2138000411}
 --- !u!4 &461391790
 Transform:
   m_ObjectHideFlags: 0
@@ -22460,6 +22462,8 @@ MonoBehaviour:
   radio: {fileID: 1768875922}
   escort: {fileID: 94638154}
   radioClick: {fileID: 8300000, guid: 562a3003dfbb24fdc8c9ba676ba8c4d1, type: 3}
+  encounterShot: {fileID: 2138000421}
+  cutscenes: {fileID: 2138000100}
 --- !u!4 &619450719
 Transform:
   m_ObjectHideFlags: 0
@@ -46568,6 +46572,13 @@ Transform:
   - {fileID: 2138000141}
   - {fileID: 2138000151}
   - {fileID: 2138000161}
+  - {fileID: 2138000401}
+  - {fileID: 2138000411}
+  - {fileID: 2138000421}
+  - {fileID: 2138000431}
+  - {fileID: 2138000441}
+  - {fileID: 2138000451}
+  - {fileID: 2138000461}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1316111287
@@ -48569,6 +48580,7 @@ MonoBehaviour:
   rewardProps: {fileID: 1569369554}
   roadBarrier: {fileID: 0}
   ammunitionReward: 0
+  encounterShot: {fileID: 2138000401}
 --- !u!4 &1370053762
 Transform:
   m_ObjectHideFlags: 0
@@ -49198,6 +49210,7 @@ MonoBehaviour:
   required: 1
   minimumRounds: 24
   reinforcementGroup: {fileID: 2138000245}
+  encounterShot: {fileID: 2138000441}
 --- !u!4 &1386722066
 Transform:
   m_ObjectHideFlags: 0
@@ -75492,6 +75505,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LastDelivery.Missions.MissionCutscenes
   player: {fileID: 569982960}
   shotCamera: {fileID: 349949946}
+  cameraBrain: {fileID: 618033078}
+  campApproachShot: {fileID: 2138000451}
+  campApproachReveal: {fileID: 2138000462}
   safehouseShot: {fileID: 2138000141}
   cargoShot: {fileID: 2138000151}
   garageControlsShot: {fileID: 2138000161}
@@ -77097,6 +77113,245 @@ Transform:
   - {fileID: 2138000258}
   m_Father: {fileID: 1840993732}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2138000400
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2138000401}
+  m_Layer: 0
+  m_Name: Roadside Distress Reveal
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2138000401
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2138000400}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.0234145, y: -0.88781652, z: 0.045452823, w: 0.45734848}
+  m_LocalPosition: {x: 245, y: 2.45, z: 509}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1315259079}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2138000410
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2138000411}
+  m_Layer: 0
+  m_Name: Overturned Pickup Reveal
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2138000411
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2138000410}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.020289034, y: -0.958642, z: 0.070743727, w: 0.27493491}
+  m_LocalPosition: {x: 249.5, y: 3.7, z: 421}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1315259079}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2138000420
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2138000421}
+  m_Layer: 0
+  m_Name: Checkpoint First Wave Reveal
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2138000421
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2138000420}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.99704556, z: -0.076812415, w: 0}
+  m_LocalPosition: {x: 240, y: 4.35, z: 327}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1315259079}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2138000430
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2138000431}
+  m_Layer: 0
+  m_Name: Service Yard Reveal
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2138000431
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2138000430}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.067547619, y: 0.1936037, z: -0.01336262, w: 0.9786605}
+  m_LocalPosition: {x: 315, y: 3.5, z: 335}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1315259079}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2138000440
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2138000441}
+  m_Layer: 0
+  m_Name: Roadworks Reveal
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2138000441
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2138000440}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.056662148, y: -0.13191782, z: 0.007553217, w: 0.98961105}
+  m_LocalPosition: {x: 485.7, y: 3.5, z: 153}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1315259079}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2138000450
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2138000451}
+  m_Layer: 0
+  m_Name: Camp Approach Reveal
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2138000451
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2138000450}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.052238054, y: -0.12632171, z: 0.0066614814, w: 0.99059055}
+  m_LocalPosition: {x: 487, y: 3.8, z: 434}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1315259079}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2138000460
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2138000461}
+  - component: {fileID: 2138000462}
+  m_Layer: 2
+  m_Name: Camp Approach Reveal Trigger
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2138000461
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2138000460}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 480, y: 1, z: 433}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1315259079}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &2138000462
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2138000460}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 22, y: 6, z: 12}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

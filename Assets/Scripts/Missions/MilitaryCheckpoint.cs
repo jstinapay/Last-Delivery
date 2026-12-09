@@ -37,6 +37,8 @@ namespace LastDelivery.Missions
         [SerializeField] private MilitaryEscort escort;
         public MilitaryEscort Escort => escort;
         [SerializeField] private AudioClip radioClick;
+        [SerializeField] private MissionCutscenes cutscenes;
+        [SerializeField] private Transform encounterShot;
 
         private const float GateTravel = 5.4f;
         private const float GateSpeed = 6f;
@@ -109,6 +111,9 @@ namespace LastDelivery.Missions
             else if (!IsCleared)
                 UpdateCombat();
 
+            if (Time.timeScale == 0f)
+                return;
+
             MoveGate(entranceGate, entranceClosed, entranceOpen && !IsFighting);
             MoveGate(exitGate, exitClosed, IsCleared);
         }
@@ -165,6 +170,9 @@ namespace LastDelivery.Missions
             foreach (ZombieAI enemy in waves[activeWave].Enemies)
                 if (enemy != null)
                     enemy.gameObject.SetActive(true);
+
+            if (activeWave == 0)
+                cutscenes?.TryBeginEncounter(encounterShot);
         }
 
         private void ClearCheckpoint()

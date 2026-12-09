@@ -28,6 +28,7 @@ namespace LastDelivery.Missions
         [SerializeField] private bool required;
         [SerializeField, Min(0)] private int minimumRounds;
         [SerializeField] private GameObject reinforcementGroup;
+        [SerializeField] private Transform encounterShot;
 
         private const float ActivationRange = 56f;
         private const float MinimumActivationDistance = 26f;
@@ -48,6 +49,7 @@ namespace LastDelivery.Missions
         internal bool IsCleared => claimed;
         internal string Objective => encounter == Encounter.RoadAmbush ? "Secure the service yard" : "Clear the roadworks";
         internal Transform InteractionPoint => interactionPoint;
+        internal Transform EncounterShot => encounterShot;
         public bool IsActive => encounterContents.activeSelf;
         private int EnemiesRemaining
         {

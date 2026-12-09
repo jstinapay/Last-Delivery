@@ -13,12 +13,15 @@ namespace LastDelivery.Missions
     [RequireComponent(typeof(MissionManager))]
     public sealed class MissionCutscenes : MonoBehaviour
     {
-        private enum Beat { None, Briefing, Escort, Handoff }
+        private enum Beat { None, Briefing, Escort, Handoff, Encounter }
 
         [SerializeField] private PlayerHealth player;
         [SerializeField] private CinemachineCamera shotCamera;
+        [SerializeField] private CinemachineBrain cameraBrain;
         [SerializeField] private Transform safehouseShot, cargoShot, garageControlsShot, garageRevealShot;
         [SerializeField] private Transform campReceiverShot, campReceiverEndShot, receiverMark;
+        [SerializeField] private Transform campApproachShot;
+        [SerializeField] private BoxCollider campApproachReveal;
         [SerializeField] private Animator receiver;
         [SerializeField] private CanvasGroup subtitles;
         [SerializeField] private GameObject captionPanel;
@@ -35,6 +38,10 @@ namespace LastDelivery.Missions
         private const float HandoffCut = 2.1f;
         private const float ReceiverWalkDuration = 1.4f;
         private const float HandoffDuration = 7f;
+        private const float EncounterDuration = 1.15f;
+        private const float EncounterZoomDuration = .75f;
+        private const float EncounterWideFov = 44f;
+        private const float EncounterTightFov = 33f;
 
         private MissionManager mission;
         private PlayerInput input;
@@ -50,6 +57,10 @@ namespace LastDelivery.Missions
         private PrioritySettings previousCameraPriority;
         private MotorcycleMount mountedBike;
         private MilitaryEscort escort;
+        private bool campApproachRevealed, previousBrainIgnoreTimeScale, previousAudioPause;
+        private float previousTimeScale;
+        private LensSettings previousLens;
+        private int encounterCameraOverride;
 
         private Transform cargo, dropOff;
         private Vector3 handoffCameraPosition;
@@ -81,7 +92,7 @@ namespace LastDelivery.Missions
         internal void BeginEscort(MilitaryEscort deployment, bool postManned)
         {
             // The editor checkpoint shortcut can jump directly out of the briefing.
-            if (beat == Beat.Briefing)
+            if (beat is Beat.Briefing or Beat.Encounter)
                 End(restoreGameplay: true);
 
             escort = deployment;
@@ -116,6 +127,32 @@ namespace LastDelivery.Missions
             shotCamera.transform.SetPositionAndRotation(position, Quaternion.LookRotation(center - position));
         }
 
+        internal bool TryBeginEncounter(Transform shot)
+        {
+            if (!isActiveAndEnabled || IsPlaying || shot == null || cameraBrain == null || !player.IsAlive
+                || mission.State != MissionState.Active || Time.timeScale <= 0f || combat.IsPickingUpShotgun)
+                return false;
+
+            Begin(Beat.Encounter, shot);
+            previousLens = shotCamera.Lens;
+            shotCamera.Lens.FieldOfView = EncounterWideFov;
+            previousBrainIgnoreTimeScale = cameraBrain.IgnoreTimeScale;
+            cameraBrain.IgnoreTimeScale = true;
+            // Override the output without changing the underlying walking or riding camera priority.
+            encounterCameraOverride = cameraBrain.SetCameraOverride(-1, 100, null, shotCamera, 1f, -1f);
+            previousTimeScale = Time.timeScale;
+            previousAudioPause = AudioListener.pause;
+            Time.timeScale = 0f;
+            AudioListener.pause = true;
+            return true;
+        }
+
+        internal void EndEncounter()
+        {
+            if (beat == Beat.Encounter)
+                End(restoreGameplay: true);
+        }
+
         private void Begin(Beat next, Transform firstShot)
         {
             beat = next;
@@ -134,7 +171,7 @@ namespace LastDelivery.Missions
             mountedBike = rider.MountedMotorcycle;
             if (mountedBike != null)
                 mountedBike.SetControlsSuspended(true);
-            if (movementWasEnabled)
+            if (movementWasEnabled && next != Beat.Encounter)
                 movement.StopMoving();
             movement.enabled = false;
             combat.enabled = false;
@@ -145,18 +182,30 @@ namespace LastDelivery.Missions
 
             SetShot(firstShot);
             previousCameraPriority = shotCamera.Priority;
-            shotCamera.Priority = 100;
+            if (next != Beat.Encounter)
+                shotCamera.Priority = 100;
         }
 
         private void Update()
         {
             if (!IsPlaying)
+            {
+                if (!campApproachRevealed && campApproachReveal != null
+                    && campApproachReveal.bounds.Contains(player.transform.position))
+                    campApproachRevealed = TryBeginEncounter(campApproachShot);
                 return;
+            }
             if (!player.IsAlive)
             {
                 if (beat == Beat.Handoff)
                     CancelHandoff();
                 End(restoreGameplay: false);
+                return;
+            }
+
+            if (beat == Beat.Encounter)
+            {
+                UpdateEncounter();
                 return;
             }
 
@@ -201,6 +250,19 @@ namespace LastDelivery.Missions
 
         private static bool SkipPressed() => Keyboard.current?.tabKey.wasPressedThisFrame == true
             || Gamepad.current?.selectButton.wasPressedThisFrame == true;
+
+        private void UpdateEncounter()
+        {
+            elapsed += Time.unscaledDeltaTime;
+            if (elapsed >= EncounterDuration || SkipPressed())
+            {
+                EndEncounter();
+                return;
+            }
+
+            float zoom = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / EncounterZoomDuration));
+            shotCamera.Lens.FieldOfView = Mathf.Lerp(EncounterWideFov, EncounterTightFov, zoom);
+        }
 
         private void UpdateHandoff()
         {
@@ -322,6 +384,8 @@ namespace LastDelivery.Missions
         {
             if (beat == Beat.Escort)
                 escort.FinishDeployment();
+            else if (beat == Beat.Encounter)
+                EndEncounter();
         }
 
         private void SetShot(Transform shot) => shotCamera.transform.SetPositionAndRotation(shot.position, shot.rotation);
@@ -341,6 +405,19 @@ namespace LastDelivery.Missions
 
         private void End(bool restoreGameplay)
         {
+            if (beat == Beat.Encounter)
+            {
+                if (cameraBrain != null)
+                {
+                    cameraBrain.ReleaseCameraOverride(encounterCameraOverride);
+                    cameraBrain.IgnoreTimeScale = previousBrainIgnoreTimeScale;
+                }
+                if (shotCamera != null)
+                    shotCamera.Lens = previousLens;
+                Time.timeScale = previousTimeScale;
+                AudioListener.pause = previousAudioPause;
+            }
+
             beat = Beat.None;
             escort = null;
             if (subtitles != null)
