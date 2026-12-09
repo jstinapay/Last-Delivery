@@ -69,6 +69,7 @@ namespace LastDelivery.Zombies
         [SerializeField] private SurvivorDefender rearGuard;
         private SurvivorDefender defender;
         private bool tookCoverFire;
+        private bool requiresPlayerFinish;
         private Vector3 home;
         private Vector3 approachOffset;
         private bool returning;
@@ -423,6 +424,17 @@ namespace LastDelivery.Zombies
         }
 
         internal bool CanReceiveCoverFire => !tookCoverFire && CurrentHealth > 1 && State != ZombieState.Dead;
+        internal bool CanTakeEscortDamage => State != ZombieState.Dead && (!requiresPlayerFinish || CurrentHealth > 1);
+
+        internal void RequirePlayerFinish() => requiresPlayerFinish = true;
+
+        internal void TakeEscortDamage(int damage, Vector3 point)
+        {
+            if (requiresPlayerFinish)
+                damage = Mathf.Min(damage, CurrentHealth - 1);
+            TakeDamage(damage, point);
+        }
+
         internal void ReceiveCoverFire()
         {
             if (!CanReceiveCoverFire)

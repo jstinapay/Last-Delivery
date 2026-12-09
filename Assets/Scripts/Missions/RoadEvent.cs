@@ -25,6 +25,9 @@ namespace LastDelivery.Missions
         [SerializeField] private GameObject rewardProps;
         [SerializeField] private GameObject roadBarrier;
         [SerializeField, Min(0)] private int ammunitionReward;
+        [SerializeField] private bool required;
+        [SerializeField, Min(0)] private int minimumRounds;
+        [SerializeField] private GameObject reinforcementGroup;
 
         private const float ActivationRange = 56f;
         private const float MinimumActivationDistance = 26f;
@@ -34,40 +37,89 @@ namespace LastDelivery.Missions
         internal enum Reward { None, FirstAid, Bandages, PistolAmmo, Shotgun, ClearLane }
 
         private bool claimed;
+        private bool reinforcementsArrived;
+        private ZombieAI[] reinforcements = Array.Empty<ZombieAI>();
         private string completionMessage;
         private float messageUntil;
 
         public Encounter Kind => encounter;
+        internal bool Required => required;
+        internal bool IsCleared => claimed;
+        internal string Objective => encounter == Encounter.RoadAmbush ? "Secure the service yard" : "Clear the roadworks";
         public bool IsActive => encounterContents.activeSelf;
-        private bool HasEnemies
+        private int EnemiesRemaining
         {
             get
             {
-                foreach (ZombieAI enemy in enemies)
+                int count = 0;
+                foreach (ZombieAI enemy in reinforcementsArrived ? reinforcements : enemies)
                     if (enemy != null && enemy.State != ZombieState.Dead)
-                        return true;
-                return false;
+                        count++;
+                return count;
             }
         }
 
-        internal void ResetSite() => encounterContents.SetActive(false);
+        internal void ResetSite()
+        {
+            encounterContents.SetActive(false);
+            if (reinforcementGroup != null)
+            {
+                reinforcementGroup.SetActive(false);
+                reinforcements = reinforcementGroup.GetComponentsInChildren<ZombieAI>(true);
+            }
 
-        internal void TryActivate(Vector3 playerPosition)
+            if (required)
+            {
+                RequirePlayerFinish(enemies);
+                RequirePlayerFinish(reinforcements);
+            }
+        }
+
+        private static void RequirePlayerFinish(ZombieAI[] group)
+        {
+            foreach (var enemy in group)
+                if (enemy != null)
+                    enemy.RequirePlayerFinish();
+        }
+
+        internal bool TryActivate(Vector3 playerPosition)
         {
             if (IsActive)
-                return;
+                return false;
 
             float distance = (transform.position - playerPosition).sqrMagnitude;
-            if (distance <= ActivationRange * ActivationRange && distance >= MinimumActivationDistance * MinimumActivationDistance)
-                encounterContents.SetActive(true);
+            float range = required ? 74f : ActivationRange;
+            if (distance > range * range || (!required && distance < MinimumActivationDistance * MinimumActivationDistance))
+                return false;
+
+            encounterContents.SetActive(true);
+            return true;
         }
+
+        internal void CheckRoadworks(PistolWeapon pistol, PlayerHealth player, PlayerPistolCombat combat, FirstAidPouch pouch)
+        {
+            if (!required || encounter != Encounter.BlockedRoad || !IsActive || claimed || EnemiesRemaining > 0)
+                return;
+
+            if (reinforcementGroup != null && !reinforcementsArrived)
+            {
+                reinforcementsArrived = true;
+                reinforcementGroup.SetActive(true);
+                pistol.EnsureTotalAmmunition(minimumRounds);
+                return;
+            }
+
+            Complete(Reward.ClearLane, player, pistol, combat, pouch);
+        }
+
+        internal void SupplyAmmunition(PistolWeapon pistol) => pistol.EnsureTotalAmmunition(minimumRounds);
 
         internal bool IsNearby(Vector3 playerPosition) =>
             IsActive && (transform.position - playerPosition).sqrMagnitude <= PromptRange * PromptRange;
 
         internal Reward GetReward(Vector3 position, bool mounted, PlayerHealth health, FirstAidPouch pouch)
         {
-            if (!IsActive || mounted || claimed || HasEnemies)
+            if (!IsActive || mounted || claimed || EnemiesRemaining > 0 || (required && encounter == Encounter.BlockedRoad))
                 return Reward.None;
 
             Reward choice = NearbyReward(position);
@@ -100,7 +152,14 @@ namespace LastDelivery.Missions
             if (claimed)
                 return Time.time < messageUntil ? completionMessage : null;
 
-            if (HasEnemies)
+            int remaining = EnemiesRemaining;
+            if (required && remaining > 0)
+            {
+                string objective = reinforcementsArrived ? "Roadworks reinforcements" : Objective;
+                return $"{objective}  •  {remaining} left";
+            }
+
+            if (remaining > 0)
                 return encounter switch
                 {
                     Encounter.SurvivorInDistress => "Survivor in distress. Clear the zombies to help.",
@@ -150,10 +209,11 @@ namespace LastDelivery.Missions
                     break;
                 case Reward.Shotgun:
                     combat.UnlockShotgun();
+                    roadBarrier?.SetActive(false);
                     completionMessage = $"Shotgun collected. {combat.SwapBinding} swaps weapons on foot.";
                     break;
                 case Reward.ClearLane:
-                    roadBarrier.SetActive(false);
+                    roadBarrier?.SetActive(false);
                     pistol.AddReserveRounds(ammunitionReward);
                     completionMessage = $"Lane clear. Added {ammunitionReward} pistol rounds.";
                     break;

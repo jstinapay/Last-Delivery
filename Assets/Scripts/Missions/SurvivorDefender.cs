@@ -102,7 +102,7 @@ namespace LastDelivery.Missions
 
             if (escort != null)
             {
-                target.TakeDamage(8, muzzle.position);
+                target.TakeEscortDamage(8, muzzle.position);
                 burstRounds = (burstRounds + 1) % 3;
                 nextShot = Time.time + (burstRounds == 0 ? .7f : .1f);
             }

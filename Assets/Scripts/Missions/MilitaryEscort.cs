@@ -363,7 +363,7 @@ namespace LastDelivery.Missions
                 foreach (ZombieAI zombie in currentContacts)
                 {
                     if (previousContacts.Contains(zombie)) continue;
-                    zombie.TakeDamage(75, nose);
+                    zombie.TakeEscortDamage(75, nose);
                 }
             }
             (previousContacts, currentContacts) = (currentContacts, previousContacts);
@@ -376,7 +376,7 @@ namespace LastDelivery.Missions
                 currentContacts.Add(zombie);
         }
 
-        internal bool CanTarget(ZombieAI target) => target.State != ZombieState.Dead
+        internal bool CanTarget(ZombieAI target) => target.CanTakeEscortDamage
             && (phase != Phase.Holding || target.transform.IsChildOf(attackers.transform));
 
         internal ZombieAI FindTarget(SurvivorDefender soldier)

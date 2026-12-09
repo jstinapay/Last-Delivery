@@ -17,7 +17,8 @@ namespace LastDelivery.Missions
         BringMotorcycle,
         BringCargo,
         StopMotorcycle,
-        Ready
+        Ready,
+        RoadCombatLocked
     }
 
     [DefaultExecutionOrder(-5)]
@@ -77,6 +78,9 @@ namespace LastDelivery.Missions
 
             if (checkpoint != null && !checkpoint.IsCleared)
                 return DeliveryAvailability.CheckpointLocked;
+
+            if (roadEvents != null && roadEvents.NextRequired != null)
+                return DeliveryAvailability.RoadCombatLocked;
 
             var motorcycle = ammunition.Motorcycle;
             if (motorcycle == null || !deliveryPoint.Contains(motorcycle.transform.position)

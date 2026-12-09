@@ -12,7 +12,7 @@ namespace LastDelivery.Missions
     {
         [SerializeField] private MissionManager mission;
         [SerializeField] private PlayerHealth player;
-        [SerializeField, Min(0)] private int eventsPerRun = 3;
+        [SerializeField, Min(0)] private int optionalEventsPerRun = 2;
         [SerializeField] private RoadEvent[] sites = Array.Empty<RoadEvent>();
 
         private RoadEvent[] selected;
@@ -24,6 +24,17 @@ namespace LastDelivery.Missions
         public string Prompt { get; private set; }
         public bool ShowInteractKey { get; private set; }
 
+        internal RoadEvent NextRequired
+        {
+            get
+            {
+                foreach (var site in selected)
+                    if (site.Required && !site.IsCleared)
+                        return site;
+                return null;
+            }
+        }
+
         private void Awake()
         {
             rider = player.GetComponent<PlayerMotorcycleRider>();
@@ -31,17 +42,22 @@ namespace LastDelivery.Missions
             combat = player.GetComponent<PlayerPistolCombat>();
             pouch = player.GetComponent<FirstAidPouch>();
 
-            selected = (RoadEvent[])sites.Clone();
-            foreach (var site in selected)
-                site.ResetSite();
+            var required = Array.FindAll(sites, site => site != null && site.Required);
+            var optional = Array.FindAll(sites, site => site != null && !site.Required);
+            foreach (var site in sites)
+                if (site != null)
+                    site.ResetSite();
 
-            int count = Mathf.Min(eventsPerRun, selected.Length);
+            int count = Mathf.Min(optionalEventsPerRun, optional.Length);
             for (int i = 0; i < count; i++)
             {
-                int next = Random.Range(i, selected.Length);
-                (selected[i], selected[next]) = (selected[next], selected[i]);
+                int next = Random.Range(i, optional.Length);
+                (optional[i], optional[next]) = (optional[next], optional[i]);
             }
-            Array.Resize(ref selected, count);
+
+            selected = new RoadEvent[required.Length + count];
+            required.CopyTo(selected, 0);
+            Array.Copy(optional, 0, selected, required.Length, count);
         }
 
         private void Update()
@@ -60,7 +76,9 @@ namespace LastDelivery.Missions
             float bestDistance = float.PositiveInfinity;
             foreach (var site in selected)
             {
-                site.TryActivate(position);
+                if (site.TryActivate(position) && site.Required)
+                    site.SupplyAmmunition(pistol);
+                site.CheckRoadworks(pistol, player, combat, pouch);
                 if (!site.IsNearby(position))
                     continue;
 

@@ -122,7 +122,10 @@ namespace LastDelivery.UI
                 }
                 else
                 {
-                    objectiveText.SetText(MissionManager.Objective);
+                    var roadObjective = mission.RoadEvents?.NextRequired;
+                    objectiveText.SetText(checkpoint != null && checkpoint.IsCleared && roadObjective != null
+                        ? roadObjective.Objective
+                        : MissionManager.Objective);
                     campDistance.SetText("CAMP  {0} m", mission.CampDistance);
                 }
             }
@@ -164,6 +167,9 @@ namespace LastDelivery.UI
                 {
                     case DeliveryAvailability.CheckpointLocked:
                         SetPrompt("Clear the military checkpoint before delivering.");
+                        break;
+                    case DeliveryAvailability.RoadCombatLocked:
+                        SetPrompt("Clear the remaining road objective before delivering.");
                         break;
                     case DeliveryAvailability.Ready:
                         SetPrompt("Deliver ammunition", mission.InteractBinding);
