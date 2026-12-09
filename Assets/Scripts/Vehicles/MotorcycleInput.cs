@@ -12,7 +12,7 @@ namespace LastDelivery.Vehicles
         private InputAction handbrake;
         private InputActionMap riderActions;
 
-        private bool HasDriver => riderActions != null || playerInput.inputIsActive;
+        internal bool HasDriver => riderActions != null || playerInput.inputIsActive;
         public float Drive => HasDriver ? drive.ReadValue<float>() : 0f;
         public float Steer => HasDriver ? steer.ReadValue<float>() : 0f;
         public bool Handbrake => HasDriver && handbrake.IsPressed();

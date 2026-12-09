@@ -41,11 +41,20 @@ namespace LastDelivery.UI
         [SerializeField] private Camera endingCamera;
         [SerializeField] private Transform endingCameraEnd;
         [SerializeField] private TMP_Text endingCaption;
+        [SerializeField] private CanvasGroup creditsPanel;
+        [SerializeField] private Transform campReceiver;
+        [SerializeField] private Transform receiverMark;
+        [SerializeField] private Animator receiverAnimator;
+        [SerializeField] private AudioSource endingMusic;
         [SerializeField] private AudioSource menuAudio;
         [SerializeField] private AudioClip confirmSound;
 
         private const float DeathAnimationTime = 0.86f;
-        private const float EndingDuration = 6f;
+        private const float ResultHold = 2.8f;
+        private const float HandoffShotDuration = 5.5f;
+        private const float CreditsFadeDuration = 1.4f;
+        private const float CreditsHold = 6f;
+        private const float ReceiverWalkDuration = 1.4f;
 
         private PlayerInput input;
         private ThirdPersonCameraOrbit orbit;
@@ -70,6 +79,7 @@ namespace LastDelivery.UI
             continueButton.onClick.AddListener(ContinueToEnding);
             completeMainMenuButton.onClick.AddListener(ReturnToMainMenu);
             menuAudio.ignoreListenerPause = true;
+            endingMusic.ignoreListenerPause = true;
         }
 
         private void Update()
@@ -86,7 +96,10 @@ namespace LastDelivery.UI
                     StartCoroutine(ShowFailureAfterFall());
                 }
                 else if (mission.State == MissionState.Complete)
+                {
                     OpenMenu(Screen.Complete, completePanel, continueButton);
+                    StartCoroutine(BeginEndingAfterResult());
+                }
                 else if (PausePressed())
                     OpenMenu(Screen.Paused, pausePanel, resumeButton);
             }
@@ -161,12 +174,26 @@ namespace LastDelivery.UI
             }
         }
 
+        private IEnumerator BeginEndingAfterResult()
+        {
+            yield return new WaitForSecondsRealtime(ResultHold);
+            BeginEnding();
+        }
+
         private void ContinueToEnding()
         {
             if (screen != Screen.Complete || leaving)
                 return;
 
             PlayConfirmation();
+            BeginEnding();
+        }
+
+        private void BeginEnding()
+        {
+            if (screen != Screen.Complete || leaving)
+                return;
+
             screen = Screen.Ending;
             completePanel.SetActive(false);
             EventSystem.current.SetSelectedGameObject(null);
@@ -182,24 +209,48 @@ namespace LastDelivery.UI
             Transform shot = endingCamera.transform;
             Vector3 startPosition = shot.position;
             Quaternion startRotation = shot.rotation;
-            bool closingTitleShown = false;
-            endingCaption.SetText("The supplies will keep the camp going another night.");
+            Vector3 receiverStart = campReceiver.position;
+            endingCaption.SetText("Thank you. This will keep the camp going another night.");
+            endingMusic.Play();
+            receiverAnimator.Play("Walk", 0, 0f);
+            bool receiving = false;
 
-            for (float elapsed = 0f; elapsed < EndingDuration; elapsed += Time.unscaledDeltaTime)
+            for (float elapsed = 0f; elapsed < HandoffShotDuration; elapsed += Time.unscaledDeltaTime)
             {
-                float t = Mathf.SmoothStep(0f, 1f, elapsed / EndingDuration);
-                shot.SetPositionAndRotation(Vector3.Lerp(startPosition, endingCameraEnd.position, t),
-                    Quaternion.Slerp(startRotation, endingCameraEnd.rotation, t));
-                endingPanel.alpha = Mathf.Clamp01(Mathf.Min(elapsed * 2f, (EndingDuration - elapsed) * 1.5f));
-                if (!closingTitleShown && elapsed >= 3.8f)
+                float cameraProgress = Mathf.SmoothStep(0f, 1f, elapsed / HandoffShotDuration);
+                shot.SetPositionAndRotation(Vector3.Lerp(startPosition, endingCameraEnd.position, cameraProgress),
+                    Quaternion.Slerp(startRotation, endingCameraEnd.rotation, cameraProgress));
+
+                float receiverProgress = Mathf.Clamp01(elapsed / ReceiverWalkDuration);
+                campReceiver.position = Vector3.Lerp(receiverStart, receiverMark.position, receiverProgress);
+                if (receiverProgress >= 1f && !receiving)
                 {
-                    endingCaption.SetText("LAST DELIVERY");
-                    closingTitleShown = true;
+                    receiverAnimator.Play("Receive", 0, 0f);
+                    receiving = true;
                 }
+                endingPanel.alpha = Mathf.Clamp01((elapsed - ReceiverWalkDuration) * 2f);
                 yield return null;
             }
 
-            ReturnToMainMenu();
+            creditsPanel.alpha = 0f;
+            creditsPanel.gameObject.SetActive(true);
+            for (float elapsed = 0f; elapsed < CreditsFadeDuration; elapsed += Time.unscaledDeltaTime)
+            {
+                creditsPanel.alpha = Mathf.SmoothStep(0f, 1f, elapsed / CreditsFadeDuration);
+                yield return null;
+            }
+            creditsPanel.alpha = 1f;
+            endingPanel.gameObject.SetActive(false);
+            yield return new WaitForSecondsRealtime(CreditsHold - 1f);
+
+            float musicLevel = endingMusic.volume;
+            for (float elapsed = 0f; elapsed < 1f; elapsed += Time.unscaledDeltaTime)
+            {
+                endingMusic.volume = Mathf.Lerp(musicLevel, 0f, elapsed);
+                yield return null;
+            }
+
+            Load(MainMenu.SceneName, playSound: false);
         }
 
         private void PlayConfirmation()
@@ -212,12 +263,22 @@ namespace LastDelivery.UI
 
         private void ReturnToMainMenu() => Load(MainMenu.SceneName);
 
-        private void Load(string scene)
+        private void Load(string scene, bool playSound = true)
         {
             if (leaving)
                 return;
 
             leaving = true;
+            if (playSound)
+                PlayConfirmation();
+            StartCoroutine(ChangeScene(scene, playSound));
+        }
+
+        private IEnumerator ChangeScene(string scene, bool playSound)
+        {
+            if (playSound)
+                yield return new WaitForSecondsRealtime(0.13f);
+
             RestoreSimulation();
             SceneManager.LoadScene(scene);
         }

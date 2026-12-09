@@ -10,6 +10,12 @@ namespace LastDelivery.Combat
     public sealed class PlayerPistolCombat : MonoBehaviour
     {
         [SerializeField] private PistolWeapon pistol;
+        [SerializeField] private PistolWeapon shotgun;
+        [SerializeField] private GameObject pistolModel;
+        [SerializeField] private Transform shotgunSupportGrip;
+        [SerializeField] private Transform supportUpperArm;
+        [SerializeField] private Transform supportLowerArm;
+        [SerializeField] private Transform supportHand;
         [SerializeField] private Animator animator;
         [SerializeField] private Transform shootingArm;
         [SerializeField, Min(0f)] private float aimZoom = 13f;
@@ -30,6 +36,7 @@ namespace LastDelivery.Combat
         private InputAction attack;
         private InputAction aim;
         private InputAction reload;
+        private InputAction swapWeapon;
         private InputAction look;
         private Transform ridingAimTarget;
         private Quaternion originalChaseRotation;
@@ -40,7 +47,32 @@ namespace LastDelivery.Combat
         private bool playingAction;
         private bool fireRequested;
 
+        private bool shotgunSelected;
+        public bool HasShotgun { get; private set; }
+        public PistolWeapon EquippedWeapon => shotgunSelected && !rider.IsMounted ? shotgun : pistol;
+        public bool ShotgunEquipped => EquippedWeapon != pistol;
+        internal string SwapBinding => swapWeapon?.GetBindingDisplayString(InputBinding.DisplayStringOptions.DontIncludeInteractions) ?? "Q";
         public bool IsAiming { get; private set; }
+
+        internal void UnlockShotgun()
+        {
+            HasShotgun = true;
+            EquipShotgun(true);
+        }
+
+        private void EquipShotgun(bool selected)
+        {
+            if (shotgunSelected == selected)
+                return;
+
+            (shotgunSelected ? shotgun : pistol).CancelReload();
+            shotgunSelected = selected;
+            shotgun.gameObject.SetActive(selected);
+            pistolModel.SetActive(!selected);
+            firePoseEndsAt = 0f;
+            playingAction = false;
+            animator.CrossFadeInFixedTime(AimState, 0.09f, pistolLayer);
+        }
         public float SpreadDegrees => rider.IsMounted
             ? (IsAiming ? 3.2f : 5.5f)
             : (IsAiming ? 0.35f : 2.2f);
@@ -58,6 +90,7 @@ namespace LastDelivery.Combat
             aim = actions.FindAction("Player/Aim", throwIfNotFound: true);
             reload = actions.FindAction("Player/Reload", throwIfNotFound: true);
             look = actions.FindAction("Player/Look", throwIfNotFound: true);
+            swapWeapon = actions.FindAction("Player/SwapWeapon");
             view = Camera.main;
             brain = view != null ? view.GetComponent<CinemachineBrain>() : null;
             pistolLayer = animator.GetLayerIndex("Pistol");
@@ -68,50 +101,101 @@ namespace LastDelivery.Combat
             if (Time.timeScale == 0f)
                 return;
 
+            if (shotgunSelected && rider.IsMounted)
+                EquipShotgun(false);
+            else if (HasShotgun && !rider.IsMounted && swapWeapon?.WasPressedThisFrame() == true)
+                EquipShotgun(!shotgunSelected);
+
+            var weapon = EquippedWeapon;
             IsAiming = aim.IsPressed();
             fireRequested = attack.WasPressedThisFrame();
             walking.FaceCamera = IsAiming || Time.time < firePoseEndsAt;
             UpdateRidingLook();
             UpdateZoom();
 
-            if (reload.WasPressedThisFrame() && pistol.TryReload())
+            if (reload.WasPressedThisFrame() && weapon.TryReload())
                 PlayAction(ReloadState);
 
             bool firingPose = Time.time < firePoseEndsAt;
-            if (playingAction && !pistol.IsReloading && !firingPose)
+            if (playingAction && !weapon.IsReloading && !firingPose)
             {
                 animator.CrossFadeInFixedTime(AimState, 0.09f, pistolLayer);
                 playingAction = false;
             }
 
-            float targetWeight = IsAiming || fireRequested || pistol.IsReloading || firingPose ? 1f : 0f;
+            float targetWeight = IsAiming || fireRequested || weapon.IsReloading || firingPose ? 1f : 0f;
             float weight = Mathf.MoveTowards(animator.GetLayerWeight(pistolLayer), targetWeight, Time.deltaTime * 12f);
             animator.SetLayerWeight(pistolLayer, weight);
         }
 
         private void LateUpdate()
         {
-            if (Time.timeScale == 0f || view == null || pistol.IsReloading || (!IsAiming && !fireRequested && Time.time >= firePoseEndsAt))
+            var weapon = EquippedWeapon;
+            if (Time.timeScale == 0f || view == null)
+                return;
+
+            if (weapon.IsReloading)
+            {
+                if (ShotgunEquipped)
+                {
+                    // Release the foregrip during the middle of the baked reload, then restore support.
+                    float gripWeight = Mathf.Clamp01((Mathf.Abs(weapon.ReloadProgress - 0.5f) - 0.30f) * 5f);
+                    PlaceSupportHand(gripWeight);
+                }
+                return;
+            }
+
+            if (!IsAiming && !fireRequested && Time.time >= firePoseEndsAt)
                 return;
 
             Ray sightLine = view.ViewportPointToRay(new Vector3(0.5f, 0.5f));
             var chassis = rider.IsMounted ? GetComponentInParent<Rigidbody>() : null;
             Transform motorcycle = chassis != null ? chassis.transform : null;
-            Vector3 point = pistol.AimPoint(sightLine, transform, motorcycle);
-            Vector3 towardPoint = point - pistol.Muzzle.position;
+            Vector3 point = weapon.AimPoint(sightLine, transform, motorcycle);
+            Vector3 towardPoint = point - weapon.Muzzle.position;
             if (Vector3.Dot(towardPoint, sightLine.direction) <= 0f)
                 towardPoint = sightLine.direction;
 
             // The baked arm motion provides recoil and reload. Limit aim correction during recoil.
-            Quaternion correction = Quaternion.FromToRotation(pistol.Muzzle.forward, towardPoint);
+            Quaternion correction = Quaternion.FromToRotation(weapon.Muzzle.forward, towardPoint);
             float weight = Time.time < firePoseEndsAt ? 0.65f : animator.GetLayerWeight(pistolLayer);
             shootingArm.rotation = Quaternion.Slerp(Quaternion.identity, correction, weight) * shootingArm.rotation;
 
-            if (!fireRequested || !pistol.TryFire(point, sightLine.direction, SpreadDegrees, transform, motorcycle))
+            bool shotgunInHand = ShotgunEquipped;
+            if (shotgunInHand)
+                PlaceSupportHand(weight);
+
+            float spread = shotgunInHand ? (IsAiming ? 5f : 8f) : SpreadDegrees;
+            if (!fireRequested || !weapon.TryFire(point, sightLine.direction, spread, transform, motorcycle))
                 return;
 
             firePoseEndsAt = Time.time + FirePoseTime;
             PlayAction(FireState);
+        }
+
+        private void PlaceSupportHand(float weight)
+        {
+            Vector3 shoulder = supportUpperArm.position;
+            Vector3 offset = shotgunSupportGrip.position - shoulder;
+            float upperLength = Vector3.Distance(shoulder, supportLowerArm.position);
+            float lowerLength = Vector3.Distance(supportLowerArm.position, supportHand.position);
+            if (offset.sqrMagnitude < 0.000001f || upperLength < 0.001f || lowerLength < 0.001f)
+                return;
+
+            Vector3 axis = offset.normalized;
+            float reach = Mathf.Clamp(offset.magnitude, Mathf.Abs(upperLength - lowerLength) + 0.001f,
+                upperLength + lowerLength - 0.001f);
+            Vector3 bend = Vector3.ProjectOnPlane(-transform.up, axis).normalized;
+            if (bend.sqrMagnitude < 0.001f)
+                bend = Vector3.ProjectOnPlane(transform.right, axis).normalized;
+
+            float along = (reach * reach + upperLength * upperLength - lowerLength * lowerLength) / (2f * reach);
+            Vector3 elbow = shoulder + axis * along + bend * Mathf.Sqrt(Mathf.Max(0f, upperLength * upperLength - along * along));
+            Quaternion upper = Quaternion.FromToRotation(supportLowerArm.position - shoulder, elbow - shoulder);
+            supportUpperArm.rotation = Quaternion.Slerp(Quaternion.identity, upper, weight) * supportUpperArm.rotation;
+            Quaternion lower = Quaternion.FromToRotation(supportHand.position - supportLowerArm.position,
+                shoulder + axis * reach - supportLowerArm.position);
+            supportLowerArm.rotation = Quaternion.Slerp(Quaternion.identity, lower, weight) * supportLowerArm.rotation;
         }
 
         private void PlayAction(int state)

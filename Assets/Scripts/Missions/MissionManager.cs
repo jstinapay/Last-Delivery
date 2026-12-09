@@ -17,6 +17,7 @@ namespace LastDelivery.Missions
     public enum DeliveryAvailability
     {
         OutsideZone,
+        CheckpointLocked,
         BringMotorcycle,
         BringCargo,
         StopMotorcycle,
@@ -34,6 +35,10 @@ namespace LastDelivery.Missions
         [SerializeField] private DeliveryCargo ammunition;
         [SerializeField] private CinemachineCamera handoffCamera;
         [SerializeField] private AudioClip unloadSound;
+        [SerializeField] private MilitaryCheckpoint checkpoint;
+        [SerializeField] private RoadEventDirector roadEvents;
+
+        public RoadEventDirector RoadEvents => roadEvents;
 
         private const float CargoMoveStartsAt = 0.35f;
         private const float CargoMoveDuration = 1.05f;
@@ -41,6 +46,7 @@ namespace LastDelivery.Missions
 
         private PlayerMotorcycleRider rider;
 
+        public MilitaryCheckpoint Checkpoint => checkpoint;
         public MissionState State { get; private set; }
         public DeliveryAvailability Availability { get; private set; }
         public bool PlayerIsAlive => player != null && player.IsAlive;
@@ -66,6 +72,9 @@ namespace LastDelivery.Missions
         {
             if (!deliveryPoint.Contains(player.transform.position))
                 return DeliveryAvailability.OutsideZone;
+
+            if (checkpoint != null && !checkpoint.IsCleared)
+                return DeliveryAvailability.CheckpointLocked;
 
             var motorcycle = ammunition.Motorcycle;
             if (motorcycle == null || !deliveryPoint.Contains(motorcycle.transform.position)

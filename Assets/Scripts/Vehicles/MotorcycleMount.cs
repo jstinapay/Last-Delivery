@@ -18,14 +18,16 @@ namespace LastDelivery.Vehicles
         public Transform DismountLeft => dismountLeft;
         public Transform DismountRight => dismountRight;
         public float SpeedInKph => Mathf.Abs(controller.ForwardSpeed) * 3.6f;
+        internal float ForwardSpeed => controller.ForwardSpeed;
         internal CinemachineCamera RidingCamera => ridingCamera;
 
         private MotorcycleController controller;
         private MotorcycleInput controls;
         private Component rider;
+        private bool boardingBlocked;
         private PrioritySettings previousPriority;
 
-        internal bool CanBoard => rider == null && controller.IsStoppedOnGround;
+        internal bool CanBoard => !boardingBlocked && rider == null && controller.IsStoppedOnGround;
         internal bool CanExit => controller.IsStoppedOnGround;
 
         private void Awake()
@@ -36,6 +38,8 @@ namespace LastDelivery.Vehicles
 
         private void OnEnable() => Active.Add(this);
         private void OnDisable() => Active.Remove(this);
+
+        internal void SetBoardingBlocked(bool blocked) => boardingBlocked = blocked;
 
         internal bool TryBoard(Component candidate, Keyboard keyboard, int cameraPriority)
         {

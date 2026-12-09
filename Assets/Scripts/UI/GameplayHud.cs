@@ -16,6 +16,8 @@ namespace LastDelivery.UI
         [SerializeField] private Image damageFlash;
         [SerializeField] private GameObject ammoPanel;
         [SerializeField] private TMP_Text ammoValue;
+        [SerializeField] private TMP_Text ammoTitle;
+        [SerializeField] private TMP_Text firstAidStatus;
         [SerializeField] private GameObject objectivePanel;
         [SerializeField] private TMP_Text objectiveText;
         [SerializeField] private TMP_Text campDistance;
@@ -35,6 +37,7 @@ namespace LastDelivery.UI
         private Canvas canvas;
         private PlayerHealth health;
         private PistolWeapon pistol;
+        private FirstAidPouch firstAid;
         private PlayerPistolCombat combat;
         private PlayerMotorcycleRider rider;
         private MissionManager mission;
@@ -46,6 +49,7 @@ namespace LastDelivery.UI
         {
             health = player;
             pistol = player.GetComponentInChildren<PistolWeapon>();
+            firstAid = player.GetComponent<FirstAidPouch>();
             combat = player.GetComponent<PlayerPistolCombat>();
             rider = player.GetComponent<PlayerMotorcycleRider>();
             mission = currentMission;
@@ -75,15 +79,25 @@ namespace LastDelivery.UI
             float flash = Mathf.Clamp01((flashEndsAt - Time.unscaledTime) / FlashDuration);
             damageFlash.color = new Color(0.7f, 0.04f, 0.025f, flash * 0.29f);
 
-            if (pistol != null)
+            var weapon = combat != null ? combat.EquippedWeapon : pistol;
+            if (weapon != null)
             {
-                if (pistol.IsReloading)
+                if (ammoTitle != null)
+                    ammoTitle.SetText(combat != null && combat.ShotgunEquipped ? "SHOTGUN" : "PISTOL");
+                if (weapon.IsReloading)
                     ammoValue.SetText("RELOADING");
                 else
-                    ammoValue.SetText("{0} / {1}", (float)pistol.RoundsInMagazine, pistol.ReserveRounds);
+                    ammoValue.SetText("{0} / {1}", (float)weapon.RoundsInMagazine, weapon.ReserveRounds);
             }
 
             bool mounted = rider != null && rider.IsMounted;
+            if (firstAidStatus != null)
+            {
+                bool hasKit = firstAid != null && firstAid.HasKit && health.IsAlive;
+                firstAidStatus.gameObject.SetActive(hasKit);
+                if (hasKit)
+                    firstAidStatus.SetText(mounted ? "FIRST AID  •  STOWED" : $"FIRST AID  •  {firstAid.Binding}");
+            }
             speedPanel.SetActive(mounted && health.IsAlive);
             if (mounted)
                 speedValue.SetText("{0:0} km/h", rider.MountedMotorcycle.SpeedInKph);
@@ -100,16 +114,57 @@ namespace LastDelivery.UI
             objectivePanel.SetActive(showObjective);
             if (showObjective)
             {
-                objectiveText.SetText(MissionManager.Objective);
-                campDistance.SetText("CAMP  {0} m", mission.CampDistance);
+                var checkpoint = mission.Checkpoint;
+                if (checkpoint != null && (checkpoint.IsFighting || checkpoint.IsNearby))
+                {
+                    objectiveText.SetText("Checkpoint Cleared: {0}/{1}", (float)checkpoint.ClearedCount, checkpoint.RequiredKills);
+                    campDistance.SetText("CHECKPOINT");
+                }
+                else
+                {
+                    objectiveText.SetText(MissionManager.Objective);
+                    campDistance.SetText("CAMP  {0} m", mission.CampDistance);
+                }
             }
 
             if (mission != null && health.IsAlive && mission.State == MissionState.Delivering)
                 SetPrompt("Unloading ammunition…");
             else if (showObjective)
             {
+                var checkpoint = mission.Checkpoint;
+                if (checkpoint != null && checkpoint.Escort != null && checkpoint.Escort.RadioLine != null
+                    && !mission.CanShowMountPrompt && mission.Availability == DeliveryAvailability.OutsideZone
+                    && mission.RoadEvents?.Prompt == null)
+                {
+                    SetPrompt(checkpoint.Escort.RadioLine);
+                    return;
+                }
+                if (checkpoint != null && checkpoint.IsNearby
+                    && (!checkpoint.IsCleared || !rider.IsMounted))
+                {
+                    if (checkpoint.RadioLine != null)
+                        SetPrompt(checkpoint.RadioLine);
+                    else if (checkpoint.IsFighting)
+                        SetPrompt(checkpoint.IsBetweenWaves ? "Prepare for the next wave" : null);
+                    else if (checkpoint.IsCleared)
+                        SetPrompt(mission.CanShowMountPrompt ? "Mount motorcycle" : "Checkpoint open. Retrieve the motorcycle.",
+                            mission.CanShowMountPrompt ? mission.InteractBinding : null);
+                    else
+                        SetPrompt(rider.IsMounted ? "Stop and dismount to enter" : "Enter on foot. Ammunition inside.");
+                    return;
+                }
+
+                if (mission.RoadEvents != null && mission.RoadEvents.Prompt != null)
+                {
+                    SetPrompt(mission.RoadEvents.Prompt, mission.RoadEvents.ShowInteractKey ? mission.InteractBinding : null);
+                    return;
+                }
+
                 switch (mission.Availability)
                 {
+                    case DeliveryAvailability.CheckpointLocked:
+                        SetPrompt("Clear the military checkpoint before delivering.");
+                        break;
                     case DeliveryAvailability.Ready:
                         SetPrompt("Deliver ammunition", mission.InteractBinding);
                         break;

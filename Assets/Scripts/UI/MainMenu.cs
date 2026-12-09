@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -12,6 +13,9 @@ namespace LastDelivery.UI
 
         [SerializeField] private Button startGame;
         [SerializeField] private Button exitGame;
+
+        [SerializeField] private AudioSource menuAudio;
+        [SerializeField] private AudioClip confirmSound;
 
         private bool leaving;
 
@@ -33,7 +37,7 @@ namespace LastDelivery.UI
                 return;
 
             leaving = true;
-            SceneManager.LoadScene(MissionScene);
+            StartCoroutine(ConfirmThenLeave(start: true));
         }
 
         private void ExitGame()
@@ -42,6 +46,22 @@ namespace LastDelivery.UI
                 return;
 
             leaving = true;
+            StartCoroutine(ConfirmThenLeave(start: false));
+        }
+
+        private IEnumerator ConfirmThenLeave(bool start)
+        {
+            if (confirmSound != null)
+            {
+                menuAudio.PlayOneShot(confirmSound);
+                yield return new WaitForSecondsRealtime(0.13f);
+            }
+
+            if (start)
+            {
+                SceneManager.LoadScene(MissionScene);
+                yield break;
+            }
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else

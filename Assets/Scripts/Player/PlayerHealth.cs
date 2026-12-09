@@ -21,6 +21,12 @@ namespace LastDelivery.Player
             CurrentHealth = MaximumHealth;
         }
 
+        internal void RestoreHealth(int amount)
+        {
+            if (IsAlive && amount > 0)
+                CurrentHealth = Mathf.Min(MaximumHealth, CurrentHealth + amount);
+        }
+
         public void TakeDamage(int damage, Vector3 point)
         {
             if (damage <= 0 || !IsAlive)
