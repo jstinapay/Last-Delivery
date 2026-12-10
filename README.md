@@ -1,5 +1,7 @@
 # Last Delivery
 
+[Video Demo](https://youtu.be/N7MEtR7cN54)
+
 Last Delivery is a single-player 3D survival-action demo for Windows. Ride a motorcycle carrying the survivor camp's ammunition through a zombie-infested highway. Dismount to clear the military checkpoint, secure the service yard, and reopen the roadworks. Bring the loaded bike into the marked delivery zone to hand off the crate.
 
 - 3D delivery run along a ~2.75 km highway: ride, dismount, and fight for the crate handoff.
