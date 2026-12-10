@@ -94,7 +94,7 @@ namespace LastDelivery.Missions
                 {
                     if (site.Required)
                         site.SupplyAmmunition(pistol);
-                    if (mission.TryBeginEncounter(site.EncounterShot))
+                    if (mission.TryBeginEncounter(site.EncounterShot, site.EncounterSubtitle))
                         return;
                 }
                 site.CheckRoadworks(pistol, player, combat, pouch);

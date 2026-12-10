@@ -38,7 +38,7 @@ namespace LastDelivery.Missions
         private const float HandoffCut = 2.1f;
         private const float ReceiverWalkDuration = 1.4f;
         private const float HandoffDuration = 7f;
-        private const float EncounterDuration = 1.15f;
+        private const float EncounterDuration = 2f;
         private const float EncounterZoomDuration = .75f;
         private const float EncounterWideFov = 44f;
         private const float EncounterTightFov = 33f;
@@ -57,7 +57,7 @@ namespace LastDelivery.Missions
         private PrioritySettings previousCameraPriority;
         private MotorcycleMount mountedBike;
         private MilitaryEscort escort;
-        private bool campApproachRevealed, previousBrainIgnoreTimeScale, previousAudioPause;
+        private bool campApproachRevealed, previousBrainIgnoreTimeScale;
         private float previousTimeScale;
         private LensSettings previousLens;
         private int encounterCameraOverride;
@@ -129,13 +129,14 @@ namespace LastDelivery.Missions
             shotCamera.transform.SetPositionAndRotation(position, Quaternion.LookRotation(center - position));
         }
 
-        internal bool TryBeginEncounter(Transform shot)
+        internal bool TryBeginEncounter(Transform shot, string subtitle)
         {
             if (!isActiveAndEnabled || IsPlaying || shot == null || cameraBrain == null || !player.IsAlive
                 || mission.State != MissionState.Active || Time.timeScale <= 0f || combat.IsPickingUpShotgun)
                 return false;
 
             Begin(Beat.Encounter, shot);
+            ShowCaption(subtitle);
             previousLens = shotCamera.Lens;
             shotCamera.Lens.FieldOfView = EncounterWideFov;
             previousBrainIgnoreTimeScale = cameraBrain.IgnoreTimeScale;
@@ -143,9 +144,7 @@ namespace LastDelivery.Missions
             // Override the output without changing the underlying walking or riding camera priority.
             encounterCameraOverride = cameraBrain.SetCameraOverride(-1, 100, null, shotCamera, 1f, -1f);
             previousTimeScale = Time.timeScale;
-            previousAudioPause = AudioListener.pause;
             Time.timeScale = 0f;
-            AudioListener.pause = true;
             return true;
         }
 
@@ -194,7 +193,7 @@ namespace LastDelivery.Missions
             {
                 if (!campApproachRevealed && campApproachReveal != null
                     && campApproachReveal.bounds.Contains(player.transform.position))
-                    campApproachRevealed = TryBeginEncounter(campApproachShot);
+                    campApproachRevealed = TryBeginEncounter(campApproachShot, "Horde ahead at the survivor camp.");
                 return;
             }
             if (!player.IsAlive)
@@ -400,9 +399,12 @@ namespace LastDelivery.Missions
                 radio.PlayOneShot(radioClick);
         }
 
-        private void ShowLine(string speaker, string line)
+        private void ShowLine(string speaker, string line) =>
+            ShowCaption($"<color=#CDD292>{speaker}</color>  •  {line}");
+
+        private void ShowCaption(string text)
         {
-            caption.text = $"<color=#CDD292>{speaker}</color>  •  {line}";
+            caption.text = text;
             captionPanel.SetActive(true);
         }
 
@@ -418,7 +420,6 @@ namespace LastDelivery.Missions
                 if (shotCamera != null)
                     shotCamera.Lens = previousLens;
                 Time.timeScale = previousTimeScale;
-                AudioListener.pause = previousAudioPause;
             }
 
             beat = Beat.None;

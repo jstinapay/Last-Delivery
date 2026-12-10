@@ -50,6 +50,13 @@ namespace LastDelivery.Missions
         internal bool IsCleared => claimed;
         internal bool HasCombat => IsActive && !claimed && EnemiesRemaining > 0;
         internal string Objective => encounter == Encounter.RoadAmbush ? "Secure the service yard" : "Clear the roadworks";
+        internal string EncounterSubtitle => required ? Objective : encounter switch
+        {
+            Encounter.SurvivorInDistress => "Survivor in distress.",
+            Encounter.OverturnedVehicle => "Zombies at the wreck.",
+            Encounter.RoadAmbush => "Roadside ambush.",
+            _ => "Road blocked. Use the marked shoulder."
+        };
         internal Transform InteractionPoint => interactionPoint;
         internal Transform EncounterShot => encounterShot;
         public bool IsActive => encounterContents.activeSelf;

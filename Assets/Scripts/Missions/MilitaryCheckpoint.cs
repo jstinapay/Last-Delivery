@@ -172,7 +172,7 @@ namespace LastDelivery.Missions
                     enemy.gameObject.SetActive(true);
 
             if (activeWave == 0)
-                cutscenes?.TryBeginEncounter(encounterShot);
+                cutscenes?.TryBeginEncounter(encounterShot, "The first wave is here.");
         }
 
         private void ClearCheckpoint()
